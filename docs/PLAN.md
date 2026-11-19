@@ -6,6 +6,23 @@ and schedule at the end are build history.
 
 ## Shape of the work
 
+### PrivAiTe borrows (2026-11-08)
+
+Plan before implementation:
+
+1. Explore existing scan, hook and CLI boundaries, including overlap hazards.
+2. In separate agent tracks, add `standin verify` (isolated invented fixtures,
+   real CLI calls and path-guard checks, no sockets or subprocesses) and selected contextual
+   credential rules with positive and negative regression cases.
+3. Check repeated reads and reads of restored output; retain strict restore,
+   the private mapping boundary and the existing no-network checks.
+4. Have a fresh agent review the integrated changes, fix findings, run relevant
+   tests and release-platform cross-builds, and document the measured limits.
+
+Do not bundle a proxy, models or Python. Do not add irreversible-secret policy
+or claim protection for arbitrary source trees. Existing local research edits
+are retained. Agents own separate files and do not commit.
+
 | Track | Owner | Depends on | Output |
 |---|---|---|---|
 | R. Research | research agent | none | `docs/research/prior-art.md` |
@@ -89,6 +106,10 @@ standin show [--project DIR] STANDIN...      real value of each stand-in (PERSON
 standin report [--project DIR]                a data-free issue report (version, OS, file kinds, shapes,
                                               last errors) to stdout
 standin version
+standin verify                                run isolated invented-file checks; no project/private
+                                              options, network, subprocesses or AI calls; exit 2 on
+                                              a failed check or cleanup error. Not a live hook or
+                                              provider-traffic capture.
 standin licences                              notices of the built-in word lists (v0.2)
 ```
 
@@ -177,6 +198,11 @@ has a word check. A config with no `keep`, no `scan` and no word check needs no 
   forms (NFC vs NFD) and Turkish dotted I.
 - Patterns (port from Get2Know `check_share.py`, same author, MIT): email, phone, card (Luhn), Canadian SIN
   (Luhn), IBAN, runs of 8+ digits, CA/US/UK postal codes. Each match becomes a new stand-in in its category.
+- Selected contextual credential rules (decision 95) use independent Go code: assignments with
+  recognized field names, quoted values, authorization headers and URL passwords. Complete sensitive
+  spans take precedence over partial generic or known matches; hooks separately retain known-value
+  findings for warnings. Credential values use existing VALUE mapping/restore behavior, including its
+  normalization limits. This is not a general secret detector or an irreversible removal policy.
 - Names not in the mapping stay. The output says so.
 
 ### Shape file `shape/<name>.shape.md`

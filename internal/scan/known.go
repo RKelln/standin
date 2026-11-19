@@ -177,9 +177,47 @@ func (k *Known) tryAt(s string, a int, idx []int) (Hit, bool) {
 	return Hit{}, false
 }
 
-// FindAll returns known values first, then patterns, with no overlaps, sorted by place.
+// FindAll returns non-overlapping hits sorted by place. A whole credential takes
+// precedence over a known fragment inside it, so replacing that fragment cannot
+// leave the rest of a password visible. A known value containing the entire
+// credential keeps its existing stand-in.
 func FindAll(s string, k *Known) []Hit {
 	hits := k.Find(s)
+	for _, credential := range credentialHits(s) {
+		contained := false
+		for _, known := range hits {
+			if known.Start <= credential.Start && known.End >= credential.End {
+				contained = true
+				break
+			}
+		}
+		if contained {
+			continue
+		}
+		// Repeat because a union can reach another hit already visited.
+		for changed := true; changed; {
+			changed = false
+			for _, h := range hits {
+				if h.Start < credential.End && h.End > credential.Start {
+					if h.Start < credential.Start {
+						credential.Start = h.Start
+						changed = true
+					}
+					if h.End > credential.End {
+						credential.End = h.End
+						changed = true
+					}
+				}
+			}
+		}
+		kept := hits[:0]
+		for _, known := range hits {
+			if known.Start >= credential.End || known.End <= credential.Start {
+				kept = append(kept, known)
+			}
+		}
+		hits = append(kept, credential)
+	}
 	hits = append(hits, FindPatterns(s, hits)...)
 	sort.Slice(hits, func(i, j int) bool { return hits[i].Start < hits[j].Start })
 	return hits

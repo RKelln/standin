@@ -155,7 +155,8 @@ Excludes name recognition models, PDF, images, Word, format-preserving stand-ins
 | Microsoft Presidio | MIT, Python. Analyzer plus anonymizer; reversible `encrypt`/`decrypt` operators (from memory, confirm). `presidio-structured` for pandas/JSON. Heavy (spaCy model); needs Python. |
 | LLM Guard (Anonymize/Deanonymize with a Vault) | MIT, Python. Archived by its owner July 2026. Useful as a shape: analyzer, vault, restore. |
 | mloda-pii | Proprietary, source-available, licence key. A Claude Code hook that rewrites tool results with keyed tokens and a local vault. Requires Python and spaCy. Its stated leak paths are a good test checklist. Do not depend on it. |
-| noirdoc, shutapp, PrivAiTe | Hooks and proxies for Claude Code and LLMs. shutapp reportedly sends text to a hosted API, which rules it out. Licences and repos unconfirmed. |
+| PrivAiTe | BSD-3 local detection proxy for provider traffic. Useful for developer workflows; does not replace approved-file preparation. Source review and referral guidance: [`research/privaite.md`](research/privaite.md), 2026-11-08. |
+| noirdoc, shutapp | Hooks and proxies for Claude Code and LLMs. shutapp reportedly sends text to a hosted API, which rules it out. Licences and repos unconfirmed in this initial pass. |
 | RemoveMyID | MIT, React/TS. Browser redaction for text, CSV, PDF, OCR. Immature (1 star), needs a Node build, no mapping export documented. |
 | scrubadub | MIT, Python (from memory). Irreversible tags. Status unconfirmed. |
 | Browser NER tools (PresidioJS, Cloak, Rampart, privatiser) | Download 15 to 67 MB models. Claims unconfirmed. |
@@ -714,3 +715,35 @@ Six suggestions from a trial on a made-up shop folder. Weighed for general use, 
     that every approval be a person-only command: chat approval trusts the agent to wait for the
     person. The hash binds the config, not the human. No new harness feature or network access is
     involved. Mixed configs still require the terminal flow; separate partial approvals are deferred.
+
+### From the PrivAiTe review (2026-11-08)
+
+93. **Keep the offline, approved-file architecture; refer suitable developers to PrivAiTe.**
+    Its proxy filters recognized values in supported provider request fields, with no file approval
+    step, but leaves some fields unchanged and keeps raw values in the local agent's transcripts.
+    Tokenized Standin columns cover unfamiliar values without recognition; approved scan/text paths
+    still have detection limits. Neither product guarantees that remaining context cannot identify
+    someone. Do not bundle its Python engine, models or proxy: they conflict with the static binary
+    and no-network contract. Borrow synthetic boundary-test ideas and evaluate selected credential
+    rules as follow-up work; retain strict restore. A combined workflow is optional and untested,
+    and must never expose the mapping. Evidence, source pin, reuse terms and referral criteria:
+    [`research/privaite.md`](research/privaite.md). No runtime integration was made by this review.
+
+94. **Ship an offline synthetic self-test, `standin verify`** (2026-11-08).
+    It runs shape, approval refusal, approved scrub, check and restore through the CLI on invented
+    data in a fresh temporary folder, then removes that folder. It captures nested command messages
+    and checks them for planted values. A separate private folder holds its synthetic mapping.
+    No user project/private options, agent login, subprocess or socket is used. The path guard is
+    checked after restore; the command does not execute a live harness hook or capture provider
+    traffic. Tests exercise real hook calls separately. CI runs verify from the built static binary.
+    A pass is evidence for these fixtures only, not an assurance about a person's files.
+
+95. **Expand contextual credential detection without changing restore policy** (2026-11-08).
+    Recognize selected assignments, quoted credential fields, authorization headers and URL passwords
+    using independent Go rules. Replace value spans so later bare repeats can be found from the
+    mapping. Whole credential coverage must win over partial email/number or known-value matches;
+    hook warnings must still notice known fragments. Synthetic tests cover approval, mapping reload,
+    repeat scrub, restore and later-turn read blocks. No model, proxy or upstream source is bundled.
+    This remains a pattern check: unfamiliar formats and encoded/split values can pass. Existing
+    mapping normalization can merge credentials differing only by case or spacing, so do not rely
+    on it to round-trip distinct case-sensitive passwords. Irreversible secret removal is deferred.

@@ -144,8 +144,6 @@ var Patterns = []*Pattern{
 		re: regexp.MustCompile(`(?i)\bP\.?\s?O\.?\s?Box\s+\d+`)},
 	{Kind: kindStreetAddress, Category: categoryAddress,
 		re: regexp.MustCompile(`(?i)\b(?:unit|suite|apt|apartment)\.?\s*#?\s*\d+[A-Za-z]?\b`)},
-	{Kind: "password or key", Category: "VALUE",
-		re: regexp.MustCompile(`(?i)\b(?:password|passwd|passcode|pin|api[ _-]?key|secret|token|login)\b\s*(?:is|:|=)\s*\S+`)},
 }
 
 // Hit is a place in text that holds a private detail.
@@ -232,6 +230,11 @@ func FindPatterns(s string, taken []Hit) []Hit {
 			}
 		}
 		return true
+	}
+	for _, h := range credentialHits(s) {
+		if free(h.Start, h.End) {
+			hits = append(hits, h)
+		}
 	}
 	for _, p := range Patterns {
 		for _, loc := range p.find(s) {

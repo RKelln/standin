@@ -93,6 +93,7 @@ func init() {
 		{"check", "standin check [--project DIR] FILE... | -", "Look for real values and private patterns. Never prints them.", runCheck, nil},
 		{"report", "standin report [--project DIR]", "Print an issue report with no data from your files.", runReport, nil},
 		{"version", "standin version", "Print the version.", runVersion, nil},
+		{"verify", "standin verify", "Test invented files in a temporary folder. No network or setup needed.", nil, runVerify},
 		{"licences", "standin licences", "Print the licences of the word lists built into standin.", runLicences, nil},
 		{"init", "standin init [--shared] [--no-prompt-guard] [--harness claude,codex,opencode]", "Make the folders and set up your AI tool's guard rules. Hooks go in .claude/settings.local.json unless --shared.", nil, initcmd.Run},
 		{"hook", "standin hook claude EVENT", "Called by your AI tool, not by you. Blocks reads of private files.", nil, hook.Run},

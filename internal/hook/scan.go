@@ -51,7 +51,11 @@ func CoreScanner(project, store string) (Scanner, error) {
 func (c coreScanner) Scan(text string) []Finding {
 	var out []Finding
 	seen := map[string]bool{}
-	for _, h := range scan.FindAll(text, c.known) {
+	// Keep known-value warnings even when a larger credential masks a known
+	// fragment. FindAll prefers the whole credential for safe replacement.
+	hits := c.known.Find(text)
+	hits = append(hits, scan.FindAll(text, c.known)...)
+	for _, h := range hits {
 		key := h.Standin
 		if key == "" {
 			key = "kind:" + h.Kind

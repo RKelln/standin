@@ -59,7 +59,9 @@ jobs:
         shell: bash
         env:
           CGO_ENABLED: '0'
-        run: go build -trimpath -o standin-ci${{ runner.os == 'Windows' && '.exe' || '' }} ./cmd/standin
+        run: |
+          go build -trimpath -o standin-ci${{ runner.os == 'Windows' && '.exe' || '' }} ./cmd/standin
+          ./standin-ci${{ runner.os == 'Windows' && '.exe' || '' }} verify
 
   archives:
     name: Check and build all release archives (no publication)

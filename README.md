@@ -34,6 +34,11 @@ One program, no other software needed. Standin does not open network connections
 downloads the program. During setup, `init` runs your local `claude --version`; that other program is
 outside Standin's control.
 
+Run `standin verify` to check the program with invented files. It uses a temporary folder,
+checks the file workflow and private path rules, then removes its test files. It does not use
+your project or mapping, need an API key, or call an AI. A pass checks these examples only;
+it does not prove that your files are safe or test what a provider receives.
+
 ## How it works
 
 ```sh
@@ -168,6 +173,11 @@ the rest of it alone.
 - **Names inside CSV and JSON free text** (`scan` columns: notes, bank descriptions) are swapped only if
   Standin already knows them from a tokenized column. Other names stay. Read scan columns before you
   share them.
+- **Passwords and keys in scanned text:** Standin checks selected labelled values, such as
+  `SERVICE_API_KEY=...`, quoted password fields, authorization headers and passwords in URLs.
+  Unknown formats, encoded or split values can still get through. The mapping treats case and
+  extra spaces as the same, so distinct passwords can share a label and restore the first spelling.
+  This is not a password manager. A password in a URL stays a label during restore.
 - **The word check on `.md` and `.txt` misses:** a name that is also a common word, typed in lower
   case (rich, grace, will) or only at the start of a sentence ("Rose called"); a surname that is a
   word, with no first name or title next to it; business names made of words (City Hardware); a name
@@ -213,6 +223,12 @@ On Windows, Standin sets private files to allow only your Windows account; nativ
 still needed. A terminal check cannot prove that a person is present: software can make a fake terminal.
 
 Read `docs/DESIGN.md` for the design and its decisions, and `skill/standin/SKILL.md` for agent instructions.
+
+For developer work where you want automatic filtering of requests to an AI provider, consider
+[PrivAiTe](https://github.com/crp4222/PrivAiTe). It needs Docker or Python and local detection models.
+It can miss values and leaves some request fields unchanged. Standin focuses on preparing files
+with rules you approve, in one offline program. See our
+[comparison and source review](docs/research/privaite.md) for which approach fits and what we can learn.
 
 MIT licence, for code and docs. The built-in word lists (SCOWL, Ontario and Quebec baby names) have
 their own notices: see `THIRD_PARTY.md`, or run `standin licences`.
