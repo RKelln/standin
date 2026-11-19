@@ -140,6 +140,8 @@ can do, not as what it has done.
 
 ### The guard hooks (Claude Code)
 
+The hooks are for Claude Code only. Other agents get no guard hooks yet; with them, `raw/` is protected only by the person keeping it out of reach and by the agent following the skill.
+
 `standin init` adds hooks and deny rules to `.claude/settings.local.json`: settings for this computer
 only. They hold this computer's path to the `standin` program. If the folder is in git, add that file to
 `.gitignore`. Use `standin init --shared` to write `.claude/settings.json` instead (shared with anyone

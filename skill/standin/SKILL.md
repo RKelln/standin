@@ -22,6 +22,12 @@ always gets the same stand-in, so you can still match a payment to an invoice.
 - **config** (`standin.config.json`): the rules for each column. It has no secrets. You may
   read it and write it.
 
+## The command
+
+This skill writes `standin ...` for the program. If there is no `standin` command on the person's
+PATH, use the `run` script the folder ships (for example `./run shape raw/invoices.csv`). It is the
+same program with the same arguments.
+
 ## The rules
 
 1. Read only `scrubbed/`, `shape/` and `standin.config.json`.
