@@ -135,9 +135,9 @@ machine, and worth carrying as a fork patch if they decline.
 
 ## 7. Plugin loading and lifecycle hygiene
 
-- **Register the module in `sys.modules` before `exec_module`** (issue drafted
-  2026-11-30; any plugin that starts with `from __future__ import annotations` cannot use a
-  dataclass today). Two lines.
+- **Register the module in `sys.modules` before `exec_module`** (upstream issue #44, filed by
+  Ryan 2026-11-30; any plugin that starts with `from __future__ import annotations` cannot use
+  a dataclass today). Two lines.
 - **A per-detector timeout.** atif-scan runs off the event loop (PR #35), so a slow plugin
   no longer stalls other requests, but the request that owns the scan waits for it. Our
   plugin shells out to a binary; a hung check should be bounded by the proxy, not only by
