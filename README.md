@@ -168,6 +168,19 @@ the rest of it alone.
 - On Windows, setup adds filename deny rules for private files, but skips absolute private-folder
   rules because their Claude Code syntax is unverified. The hooks still check private-folder paths.
 
+### Other agents: a safeagents plugin
+
+`contrib/safeagents/` holds a plugin for [safeagents](https://github.com/huggingface/safeagents), a
+local proxy that checks each tool call before an agent runs it. The plugin runs `standin check` on
+the text of the call: a value from this project's mapping is blocked, and text that only looks
+private gets a warning. It is for harnesses with no hooks of their own (Hermes, OpenCode, Codex CLI,
+and anything else that lets you set a base URL).
+
+It covers half of what the hooks do. It stops a call that sends a real value. It does not stop a
+call that reads `raw/`, because that call's text holds no value. Use it where the hooks cannot run.
+It is tested with invented files and a fake model server, not in a real session. The README there
+has the settings, the cost and the limits.
+
 ## What it misses
 
 - **Names inside CSV and JSON free text** (`scan` columns: notes, bank descriptions) are swapped only if
