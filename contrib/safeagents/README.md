@@ -109,8 +109,8 @@ request with one `Bash` call that carries a mapped name, and it talks only to
 CI does not run any of this. It needs a Python with safeagents installed, and the
 standin program beside it.
 
-`upstream-asks.md` lists what safeagents would need to change for this to cover the
-assistant's own text and tool results, and for the proxy to rewrite a value instead of
-only blocking a call. None of it is built.
+`PLAN.md` is the next piece of work here, and `upstream-asks.md` lists what safeagents
+would need to change for this to cover the assistant's own text and tool results, or to
+rewrite a value instead of only blocking a call. Neither is built.
 
 MIT licence, like the rest of Standin.

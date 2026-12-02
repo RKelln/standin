@@ -4,7 +4,8 @@ Notes for later, written 2026-11-30 against `huggingface/safeagents` `main` @ `f
 These are the changes that would make the Standin plugin (and a privacy net in general)
 more than what it is today: a check on the arguments of the one tool call about to run.
 
-Read with `contrib/safeagents/README.md`, which lists what the plugin does now.
+Read with `contrib/safeagents/README.md`, which lists what the plugin does now, and
+`PLAN.md`, which is the work that needs none of this.
 
 The short version: safeagents judges exactly one object, the pending tool call, and its
 only action on a finding is to replace the call with a notice. Everything else in the
@@ -162,12 +163,18 @@ machine, and worth carrying as a fork patch if they decline.
 
 ## Ours, not theirs
 
-- `standin check --machine`: one line, `clean` / `private` / `unknown`, no project argument,
-  so the plugin stops needing to know how the private folder is named and can stop reading the
-  mapping for the ambiguous case. It is a Standin design decision (how much a machine caller
-  may learn), not an implementation detail.
-- The known/pattern split costs two `standin check` calls per text (~8 ms). A machine mode
-  that reports the class would make it one.
+- **`standin standins`**: list this project's labels, never the values. The plugin needs
+  them for the invented-label check, and today it gets the mapping by rebuilding the
+  private folder name (`sha256(realpath)[:8]`, copied from `internal/store/store.go`). If
+  that scheme moves, the plugin degrades to patterns only and a mapped email stops
+  blocking, silently. A label list is the smallest surface that fixes it.
+- **Not** a `check --machine` that reports the class. That was my first instinct and it is
+  wrong: outside a terminal `check` deliberately prints one line, "so the answer cannot be
+  used to test guesses about real values" (`internal/cli/restore.go:217–227`). The plugin's
+  two passes exist to learn the difference without the CLI giving that oracle to any
+  caller. The ~8 ms is the price of the property, not waste to be optimised away.
+
+What is buildable now, without any of the asks below: `PLAN.md`.
 
 ## If and when we pick this up
 
