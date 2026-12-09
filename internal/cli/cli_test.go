@@ -211,7 +211,7 @@ func TestApproveNeedsTerminal(t *testing.T) {
 	if m, _ := filepath.Glob(filepath.Join(p.home, "projects", "*", "approval.json")); len(m) > 0 {
 		t.Fatal("approval written after a no")
 	}
-	if !strings.Contains(r.stdout, "Keep Invoice, Amount in raw/invoices.csv?") {
+	if !strings.Contains(r.stdout, "Keep these in raw/invoices.csv?\n  - Invoice\n  - Amount\n") {
 		t.Errorf("question: %s", r.stdout)
 	}
 }

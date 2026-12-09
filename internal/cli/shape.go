@@ -127,7 +127,7 @@ func runShape(c *ctx) error {
 			}
 		}
 		if hidden > 0 {
-			c.warn("%s: %d column header(s) look like private data (names, emails, numbers). The shape file hides them as [COLUMN_n].", show(f.rel), hidden)
+			c.warn("%s: %d column header(s) look like private data (names, emails, numbers). The shape file hides them as [COLUMN_n]. Ask the person to run `standin headers` in their own terminal to look at them and show the safe ones, then run shape again.", show(f.rel), hidden)
 		}
 		md := ""
 		if d.Kind == dataset.Text {

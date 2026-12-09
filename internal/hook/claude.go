@@ -211,7 +211,7 @@ var (
 	segRe = regexp.MustCompile("(?i)(^|[\\s\"'=(/\\\\:;|&<>`])(raw|restored)($|[\\s\"'/\\\\*;|&<>)`])")
 	// standin named anywhere (bare, by path, or .exe), then a command only the person may run.
 	standinWordRe = regexp.MustCompile(`(?i)(^|[^a-z0-9_-])standin(\.exe)?($|[^a-z0-9_-])`)
-	personOnlyRe  = regexp.MustCompile("(?i)(^|[\\s;|&(`=])(approve|restore|init|show)($|[\\s;|&)`])")
+	personOnlyRe  = regexp.MustCompile("(?i)(^|[\\s;|&(`=])(approve|restore|init|show|headers)($|[\\s;|&)`])")
 	// --private, -private, --project, -project, with or without =value.
 	placeFlagRe = regexp.MustCompile(`(?i)(^|[\s;|&(=])--?(private|project)($|[\s=])`)
 	// One plain standin command that never prints a real value, with no shell
@@ -234,7 +234,7 @@ var recTools = map[string]bool{
 	"chmod": true, "chown": true, "select-string": true, "copy-item": true, "dir": true,
 }
 
-const personOnlyMsg = "Only the person runs standin approve, restore, show and init, in their own terminal. The AI must never run them, not even through another program."
+const personOnlyMsg = "Only the person runs standin approve, restore, show, headers and init, in their own terminal. The AI must never run them, not even through another program."
 
 // shellRisk returns why a shell command looks like it touches a protected place, or "".
 func (c *claude) shellRisk(cmd string) string {

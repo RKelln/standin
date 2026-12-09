@@ -72,6 +72,7 @@ func DenyRules(store, home string) []string {
 		"Read(./restored/**)", "Edit(./restored/**)",
 		"Read(**/mapping.json)", "Edit(**/mapping.json)",
 		"Read(**/words.json)", "Edit(**/words.json)",
+		"Read(**/headers.json)", "Edit(**/headers.json)",
 		"Read(**/.standin-previous-*)", "Edit(**/.standin-previous-*)",
 	}
 	for _, d := range []string{store, home} {

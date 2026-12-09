@@ -69,13 +69,23 @@ func start3(s string, i int) (k [3]rune, ok bool) {
 // check, or a hook does not fire on the everyday word.
 var SkipKnown func(e mapping.Entry) bool
 
+// placeholders are answers that say nothing about a person ("N/A", "None").
+// They sit in many columns, including columns that are dropped or tokenized,
+// so as known values they would swap the same words wherever they appear in
+// free text, and show nothing private.
+var placeholders = map[string]bool{
+	"n/a": true, "none": true, "nil": true, "null": true, "nan": true, "nothing": true,
+	"yes": true, "nope": true, "unknown": true, "not applicable": true, "no preference": true,
+	"no answer": true, "none yet": true, "not sure": true, "other": true, "prefer not to say": true,
+}
+
 // NewKnown builds a finder from the mapping. It returns nil if there is nothing to find.
 // Words the person chose to keep (Entry.Kept) are left out.
 func NewKnown(m *mapping.Mapping) *Known {
 	seen := map[string]bool{}
 	var es []mapping.Entry
 	for _, e := range m.Entries {
-		if e.Kept || utf8.RuneCountInString(e.Key) < MinKnownLen || seen[e.Key] || (SkipKnown != nil && SkipKnown(e)) {
+		if e.Kept || utf8.RuneCountInString(e.Key) < MinKnownLen || placeholders[e.Key] || seen[e.Key] || (SkipKnown != nil && SkipKnown(e)) {
 			continue
 		}
 		seen[e.Key] = true

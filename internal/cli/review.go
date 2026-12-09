@@ -10,6 +10,7 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+	"unicode/utf8"
 
 	"github.com/RKelln/standin/internal/config"
 	"github.com/RKelln/standin/internal/fail"
@@ -76,7 +77,15 @@ func printReview(w io.Writer, cfg *config.Config) error {
 		if cat == "" {
 			cat = "-"
 		}
-		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", action, r.match, r.column, cat, oneLine(r.col.Reason))
+		files, column, reason := wrapCell(r.match, reviewFilesWidth), wrapCell(r.column, reviewColumnWidth), wrapCell(oneLine(r.col.Reason), reviewReasonWidth)
+		for i := 0; i < max(len(files), len(column), len(reason)); i++ {
+			// A long cell continues on the lines below it; the other cells stay empty there.
+			if i == 0 {
+				_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", action, files[0], column[0], cat, reason[0])
+				continue
+			}
+			_, _ = fmt.Fprintf(tw, "\t%s\t%s\t\t%s\n", cellAt(files, i), cellAt(column, i), cellAt(reason, i))
+		}
 	}
 	if err := tw.Flush(); err != nil {
 		return output.Failure()
@@ -91,6 +100,67 @@ func printReview(w io.Writer, cfg *config.Config) error {
 	_, _ = fmt.Fprintln(w, "drop      the value is blanked.")
 	_, _ = fmt.Fprintln(w, "Any column, field or table column not listed is tokenized. Free text not listed is dropped.")
 	return nil
+}
+
+// The widest a review cell may be. A longer one wraps onto the next lines, so a
+// long column name (a form question) does not push the table off the screen.
+const (
+	reviewFilesWidth  = 30
+	reviewColumnWidth = 48
+	reviewReasonWidth = 56
+)
+
+// bulletList prints each name on its own lines, wrapped, one "-" per name.
+func bulletList(names []string) string {
+	var b strings.Builder
+	for _, n := range names {
+		for i, l := range wrapCell(n, reviewColumnWidth+20) {
+			if i == 0 {
+				b.WriteString("  - " + l + "\n")
+			} else {
+				b.WriteString("    " + l + "\n")
+			}
+		}
+	}
+	return b.String()
+}
+
+func cellAt(lines []string, i int) string {
+	if i < len(lines) {
+		return lines[i]
+	}
+	return ""
+}
+
+// wrapCell breaks s into lines of at most width characters at spaces. A single
+// word longer than width is cut. It always returns at least one line.
+func wrapCell(s string, width int) []string {
+	var lines []string
+	cur := ""
+	for _, w := range strings.Fields(s) {
+		for utf8.RuneCountInString(w) > width {
+			if cur != "" {
+				lines = append(lines, cur)
+				cur = ""
+			}
+			r := []rune(w)
+			lines = append(lines, string(r[:width]))
+			w = string(r[width:])
+		}
+		switch {
+		case cur == "":
+			cur = w
+		case utf8.RuneCountInString(cur)+1+utf8.RuneCountInString(w) <= width:
+			cur += " " + w
+		default:
+			lines = append(lines, cur)
+			cur = w
+		}
+	}
+	if cur != "" || len(lines) == 0 {
+		lines = append(lines, cur)
+	}
+	return lines
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
@@ -270,9 +340,9 @@ func runApprove(c *ctx) error {
 				asked[k] = true
 				list := strings.Join(grouped[k], ", ")
 				if r.col.Action == config.Keep {
-					qs, verb = []string{fmt.Sprintf("Keep %s in %s? The AI will see these real values.", list, r.match)}, "keeping"
+					qs, verb = []string{fmt.Sprintf("Keep these in %s?\n%sThe AI will see these real values.", r.match, bulletList(grouped[k]))}, "keeping"
 				} else {
-					qs, verb = []string{fmt.Sprintf("Scan %s in %s? It is free text: names Standin does not know stay in, and the AI will see them.", list, r.match)}, "scanning"
+					qs, verb = []string{fmt.Sprintf("Scan these in %s?\n%sIt is free text: names Standin does not know stay in, and the AI will see them.", r.match, bulletList(grouped[k]))}, "scanning"
 				}
 				r.name = list
 			}

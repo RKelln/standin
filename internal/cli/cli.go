@@ -89,6 +89,7 @@ func init() {
 		{"approve", "standin approve [--project DIR]", "Approve the config. You must type the answers yourself.", runApprove, nil},
 		{"scrub", "standin scrub [--project DIR] [FILE...]", "Make the scrubbed copy the AI reads, and update the mapping.", runScrub, nil},
 		{"restore", "standin restore [--project DIR] FILE... | -", "Put real values back in text the AI wrote.", runRestore, nil},
+		{"headers", "standin headers [--project DIR]", "Look at the column headers Standin hides, and release the ones that are labels. You must type the answer yourself.", runHeaders, nil},
 		{"show", "standin show [--project DIR] STANDIN...", "Show the real value behind a stand-in, like PERSON_9. Screen only.", runShow, nil},
 		{"check", "standin check [--project DIR] FILE... | -", "Look for real values and private patterns. Never prints them.", runCheck, nil},
 		{"report", "standin report [--project DIR]", "Print an issue report with no data from your files.", runReport, nil},
@@ -174,6 +175,9 @@ func Run(args []string, env Env) (code int) {
 	}
 	if err == nil {
 		err = c.setProject(project)
+	}
+	if err == nil {
+		err = c.installReleasedHeaders()
 	}
 	if err == nil {
 		err = cmd.run(c)

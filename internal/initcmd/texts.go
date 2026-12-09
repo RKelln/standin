@@ -25,7 +25,7 @@ This project uses standin to keep private details away from AI agents.
   folder. Never look for it, read it or ask for it.
 - Keep every stand-in exactly as it is in anything you write. The person puts real values back with
   ` + "`standin restore`" + `.
-- Never run ` + "`standin approve`" + `, ` + "`standin restore`" + `, ` + "`standin show`" + ` or ` + "`standin init`" + `, not even
+- Never run ` + "`standin approve`" + `, ` + "`standin restore`" + `, ` + "`standin show`" + `, ` + "`standin headers`" + ` or ` + "`standin init`" + `, not even
   through another program. Only the person runs them. Never pass ` + "`--private`" + ` or ` + "`--project`" + ` to standin.
 - Do not use wildcards or whole-folder searches outside ` + "`scrubbed/`" + `. Name files in ` + "`scrubbed/`" + `,
   like ` + "`grep -rn word scrubbed/`" + `.
@@ -35,6 +35,8 @@ This project uses standin to keep private details away from AI agents.
   Changed rules need a new review and yes. Silence is not approval. Otherwise the person runs
   standin approve in their own terminal for private word review. Never show words or excerpts
   in chat. Then run standin scrub.
+- A shape file says a column header is hidden? Say so, and ask the person to run ` + "`standin headers`" + ` in
+  their own terminal, then run ` + "`standin shape`" + ` again. Do not guess what a hidden column holds.
 - Problem (a real value got through, a file will not scrub)? Stop. Ask the person to run
   ` + "`standin report`" + `, and describe what happened in words. Put no names, numbers or other data
   from the files in the description.

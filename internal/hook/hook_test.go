@@ -168,6 +168,7 @@ func TestPreToolUse(t *testing.T) {
 		{"bash store", j("Bash", map[string]any{"command": "ls " + f.store}), 2, "", "private store"},
 		{"bash dot standin", j("Bash", map[string]any{"command": "ls ~/.standin/projects"}), 2, "", "private store"},
 		{"bash restore", j("Bash", map[string]any{"command": "standin restore -"}), 2, "", "Only the person"},
+		{"bash headers", j("Bash", map[string]any{"command": "standin headers"}), 2, "", "Only the person"},
 		{"bash scrubbed ok", j("Bash", map[string]any{"command": "wc -l scrubbed/fresh.csv && echo drawing"}), 0, "", ""},
 		{"bash standin check ok", j("Bash", map[string]any{"command": "standin check scrubbed/out.md"}), 0, "", ""},
 		{"bash standin scrub raw ok", j("Bash", map[string]any{"command": "standin scrub raw/fresh.csv"}), 0, "", ""},

@@ -747,3 +747,30 @@ Six suggestions from a trial on a made-up shop folder. Weighed for general use, 
     This remains a pattern check: unfamiliar formats and encoded/split values can pass. Existing
     mapping normalization can merge credentials differing only by case or spacing, so do not rely
     on it to round-trip distinct case-sensitive passwords. Irreversible secret removal is deferred.
+
+96. **Long headers are labels; the person can release hidden headers in one step** (2026-12-09).
+    Found while using Standin on a real sign-up form export: every question header (a sentence with
+    capitalised words, places and tool names) was hidden as `[COLUMN_n]`, so the AI could not tell what
+    a column held, and a hidden column can only be tokenized or dropped, never kept. Two changes.
+    (a) A header of five or more words is a label or a question, so the name checks (two name-like
+    words, the one-word word check) no longer apply to it (`scan.LooksLikeDataHeader`, `SentenceWords`).
+    An email, phone number or long number inside a long header is still data. Shape and scrub share
+    the check, so they stay in step. Miss: a name inside a long header ("Would you like Zelda Quorn
+    to ...") now shows; a pivot table whose headers are long values would leak them.
+    (b) `standin headers`, person-only and terminal-only like `show`: it lists the hidden headers on
+    the person's screen, and one answer (Enter or yes) releases them all, numbers keep some hidden,
+    no keeps all hidden. Released headers go in `headers.json` in the private folder (as secret as the
+    mapping; guarded like `words.json`), as plain text with spaces collapsed. `shape` and `scrub` skip
+    the data check for those. Release does not touch config approval: it changes what the AI can read,
+    so run shape again, and a config that named a column `[COLUMN_n]` must be renamed to the header.
+    Shape's warning, the agent block in AGENTS.md and the hook all know the command. Why one answer
+    for all: the person's work is looking, not typing; the case that needs care is the rare one.
+
+97. **Placeholder answers are not known values** (2026-12-09). Decision 30 stays: dropped and tokenized
+    values join the known list, so a name dropped from one column is still swapped in scan text. But the
+    same rule put an answer like "N/A" (found in a dropped column of a real sign-up export) in the list,
+    and it replaced "N/A" in a scan column, which hid that a person had named nobody. A short fixed list
+    of placeholders ("n/a", "none", "nil", "null", "yes", "unknown", "other", "not sure" ...) is now left
+    out of the known list (`scan.placeholders`), for any category. Miss: a person whose real name is one
+    of these words is no longer found by the known-values pass; the word check still sees names in text
+    files. Common English words that are not placeholders ("Bright", "Smith") still join the list.

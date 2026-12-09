@@ -153,17 +153,42 @@ func LooksLikeDataName(name string) (kind string, ok bool) {
 // is not an English word). The words package sets it; it holds the lists.
 var HeaderWords func(name string) bool
 
+// ReleasedHeader, when set, reports whether the person has released this
+// header: looked at it on their own screen and said it is a label, not data.
+// The cli package sets it from the private folder.
+var ReleasedHeader func(name string) bool
+
+// SentenceWords is the number of words from which a header is taken for a
+// label or a question ("Which topics interest you?"), not a person's name.
+// A name in a header is two or three words.
+const SentenceWords = 5
+
+func sentenceLike(name string) bool {
+	return len(strings.Fields(name)) >= SentenceWords
+}
+
 // LooksLikeDataHeader is LooksLikeDataName plus the word check on each word,
 // so a one-word name in a header ("Oksana") is hidden too. For headers,
 // table headers and JSON keys; not for file names.
+//
+// A long header (SentenceWords words or more) is a label or a question, so
+// the name checks do not apply to it; an email, a phone number or a long
+// number inside it still does. A header the person released is not data.
 func LooksLikeDataHeader(name string) (kind string, ok bool) {
-	if kind, ok := LooksLikeDataName(name); ok {
-		return kind, true
+	kind, ok = LooksLikeDataName(name)
+	if !ok && HeaderWords != nil && HeaderWords(name) {
+		kind, ok = kindName, true
 	}
-	if HeaderWords != nil && HeaderWords(name) {
-		return kindName, true
+	if !ok {
+		return "", false
 	}
-	return "", false
+	if kind == kindName && sentenceLike(name) {
+		return "", false
+	}
+	if ReleasedHeader != nil && ReleasedHeader(name) {
+		return "", false
+	}
+	return kind, true
 }
 
 // CategoryForKind gives the stand-in category for a LooksLikeData kind.

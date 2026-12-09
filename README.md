@@ -52,6 +52,7 @@ standin scrub                # writes scrubbed/ for the AI; the mapping goes to 
 # the AI works on scrubbed/ and writes its answer with stand-ins
 standin restore answer.md    # puts the real values back, into restored/, for you
 standin show PERSON_9        # prints who a stand-in is, on your screen only
+standin headers              # if shape hid column headers: look at them, show the safe ones (screen only)
 ```
 
 - **Default-deny:** every value becomes a stand-in unless you approved `keep` for its column. If the
@@ -64,6 +65,9 @@ standin show PERSON_9        # prints who a stand-in is, on your screen only
   If an older version made anonymous shape files, clear those old files before sharing the folder.
 - `standin check FILE` looks for real values and private patterns, and names the stand-in, never the value.
 - `standin report` prints an issue report with no data in it. Agents should use it to report problems.
+- `standin headers` lists the column headers `shape` hid because they look like names, emails or numbers,
+  on your screen. Press Enter to show them all to the AI, or type the numbers to keep hidden. Headers of
+  five or more words (questions, labels) are shown without asking. Run `standin shape` again afterwards.
 - `standin show PERSON_9` (or `[PERSON_9]`) prints the real value behind a stand-in. It prints only to your
   screen, never to a pipe or an AI tool, and the guard hooks stop an AI from running it.
 

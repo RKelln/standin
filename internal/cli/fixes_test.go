@@ -40,7 +40,7 @@ func TestApproveAsksForEachScan(t *testing.T) {
 	p.write("raw/inv.csv", "Customer,Notes\nZelda Quorn,call Zelda Quorn\n")
 	p.write("standin.config.json", `{"version":1,"files":[{"match":"raw/*.csv","columns":{"Customer":{"action":"tokenize","category":"PERSON"},"Notes":{"action":"scan"}}}]}`)
 	r := p.run("no\n", true, "approve")
-	if r.code != 2 || !strings.Contains(r.stdout, "Scan Notes in raw/*.csv?") || !strings.Contains(r.stdout, "names Standin does not know stay in") {
+	if r.code != 2 || !strings.Contains(r.stdout, "Scan these in raw/*.csv?\n  - Notes\n") || !strings.Contains(r.stdout, "names Standin does not know stay in") {
 		t.Fatalf("%+v", r)
 	}
 	if r := p.run("yes\nyes\n", true, "approve"); r.code != 0 {

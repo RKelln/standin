@@ -196,3 +196,16 @@ func TestKnownValueTakesItsDot(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// A placeholder answer in a dropped or tokenized column ("N/A") is not a
+// private value, so it is not swapped in free text. A real value still is.
+func TestKnownSkipsPlaceholders(t *testing.T) {
+	m := mapping.New()
+	m.Get("VALUE", "N/A")
+	m.Get("VALUE", "None")
+	st := m.Get("PERSON", "Zelda Quorn")
+	out, _ := Replace("N/A, none, or Zelda Quorn", NewKnown(m), m)
+	if out != "N/A, none, or "+st {
+		t.Fatalf("got %q", out)
+	}
+}
