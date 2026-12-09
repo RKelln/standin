@@ -28,11 +28,10 @@ type headersFile struct {
 func HeaderKey(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // LoadReleasedHeaders reads headers.json. A missing file gives an empty set.
+// It does not call CheckReady: it must work while another run is saving, and
+// it reads only this one file.
 func LoadReleasedHeaders(dir string) (map[string]bool, error) {
 	set := map[string]bool{}
-	if err := CheckReady(dir); err != nil {
-		return nil, err
-	}
 	b, err := os.ReadFile(filepath.Join(dir, HeadersFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return set, nil

@@ -3,6 +3,7 @@ package scan
 import (
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"unicode"
 )
 
@@ -153,10 +154,20 @@ func LooksLikeDataName(name string) (kind string, ok bool) {
 // is not an English word). The words package sets it; it holds the lists.
 var HeaderWords func(name string) bool
 
-// ReleasedHeader, when set, reports whether the person has released this
-// header: looked at it on their own screen and said it is a label, not data.
-// The cli package sets it from the private folder.
-var ReleasedHeader func(name string) bool
+// released holds the check for headers the person released: looked at on their
+// own screen and said to be labels, not data. The cli package sets it, once per
+// run, from the private folder. A run covers one project, so this is a single
+// process-wide setting; it is atomic so runs in one process cannot race.
+var released atomic.Pointer[func(name string) bool]
+
+// SetReleasedHeader sets the check for released headers; nil clears it.
+func SetReleasedHeader(f func(name string) bool) {
+	if f == nil {
+		released.Store(nil)
+		return
+	}
+	released.Store(&f)
+}
 
 // SentenceWords is the number of words from which a header is taken for a
 // label or a question ("Which topics interest you?"), not a person's name.
@@ -185,7 +196,7 @@ func LooksLikeDataHeader(name string) (kind string, ok bool) {
 	if kind == kindName && sentenceLike(name) {
 		return "", false
 	}
-	if ReleasedHeader != nil && ReleasedHeader(name) {
+	if f := released.Load(); f != nil && (*f)(name) {
 		return "", false
 	}
 	return kind, true

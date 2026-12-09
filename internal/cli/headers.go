@@ -17,8 +17,10 @@ import (
 // installReleasedHeaders lets the header check skip headers the person
 // released. It runs before every command that reads a project. A missing
 // private folder means nothing is released; a damaged file stops the run.
+// It takes no lock and does not check the folder is ready: headers.json is
+// written whole by one rename, and another run may be mid-save.
 func (c *ctx) installReleasedHeaders() error {
-	scan.ReleasedHeader = nil
+	scan.SetReleasedHeader(nil)
 	if c.cmd == "init" {
 		return nil
 	}
@@ -31,7 +33,7 @@ func (c *ctx) installReleasedHeaders() error {
 		return err
 	}
 	if len(set) > 0 {
-		scan.ReleasedHeader = func(name string) bool { return set[store.HeaderKey(name)] }
+		scan.SetReleasedHeader(func(name string) bool { return set[store.HeaderKey(name)] })
 	}
 	return nil
 }

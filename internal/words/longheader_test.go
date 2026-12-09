@@ -45,8 +45,8 @@ func TestShortAndEmbeddedStillHidden(t *testing.T) {
 }
 
 func TestReleasedHeaderIsVisible(t *testing.T) {
-	defer func() { scan.ReleasedHeader = nil }()
-	scan.ReleasedHeader = func(n string) bool { return n == "Zelda Quorn" }
+	defer scan.SetReleasedHeader(nil)
+	scan.SetReleasedHeader(func(n string) bool { return n == "Zelda Quorn" })
 	if _, ok := scan.LooksLikeDataHeader("Zelda Quorn"); ok {
 		t.Error("a released header should not be hidden")
 	}
