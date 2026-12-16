@@ -233,26 +233,37 @@ func FindAll(s string, k *Known) []Hit {
 	return hits
 }
 
-// Replace swaps every known value and pattern match in s for a stand-in.
-// Pattern matches get new stand-ins in m. It returns the new text and how
-// many pattern matches (not known values) it replaced.
-func Replace(s string, k *Known, m *mapping.Mapping) (string, int) {
-	hits := FindAll(s, k)
+// Swap puts a stand-in in place of every hit, in order. A hit with no stand-in
+// yet gets one from m. Hits must be sorted and must not overlap.
+func Swap(s string, hits []Hit, m *mapping.Mapping) string {
 	if len(hits) == 0 {
-		return s, 0
+		return s
 	}
 	var b strings.Builder
-	last, patterns := 0, 0
+	last := 0
 	for _, h := range hits {
 		b.WriteString(s[last:h.Start])
 		st := h.Standin
 		if st == "" {
 			st = m.Get(h.Category, s[h.Start:h.End])
-			patterns++
 		}
 		b.WriteString(st)
 		last = h.End
 	}
 	b.WriteString(s[last:])
-	return b.String(), patterns
+	return b.String()
+}
+
+// Replace swaps every known value and pattern match in s for a stand-in.
+// Pattern matches get new stand-ins in m. It returns the new text and how
+// many pattern matches (not known values) it replaced.
+func Replace(s string, k *Known, m *mapping.Mapping) (string, int) {
+	hits := FindAll(s, k)
+	patterns := 0
+	for _, h := range hits {
+		if h.Standin == "" {
+			patterns++
+		}
+	}
+	return Swap(s, hits, m), patterns
 }

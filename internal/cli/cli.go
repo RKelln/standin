@@ -92,6 +92,7 @@ func init() {
 		{"headers", "standin headers [--project DIR]", "Look at the column headers Standin hides, and release the ones that are labels. You must type the answer yourself.", runHeaders, nil},
 		{"show", "standin show [--project DIR] STANDIN...", "Show the real value behind a stand-in, like PERSON_9. Screen only.", runShow, nil},
 		{"check", "standin check [--project DIR] FILE... | -", "Look for real values and private patterns. Never prints them.", runCheck, nil},
+		{"live", "standin live [--project DIR]", "For another program on this computer: hide and restore text in memory. See docs/LIVE.md.", runLive, nil},
 		{"report", "standin report [--project DIR]", "Print an issue report with no data from your files.", runReport, nil},
 		{"version", "standin version", "Print the version.", runVersion, nil},
 		{"verify", "standin verify", "Test invented files in a temporary folder. No network or setup needed.", nil, runVerify},

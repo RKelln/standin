@@ -774,3 +774,21 @@ Six suggestions from a trial on a made-up shop folder. Weighed for general use, 
     out of the known list (`scan.placeholders`), for any category. Miss: a person whose real name is one
     of these words is no longer found by the known-values pass; the word check still sees names in text
     files. Common English words that are not placeholders ("Bright", "Smith") still join the list.
+
+98. **Live text: `standin live`** (2026-12-16, Ryan: open Standin up for dynamic input). Another program on
+    this computer can now hide and restore text in memory, such as a chat message, with the same patterns,
+    word check, mapping and strict restore the files use. It amends decision 93: Standin still has no
+    proxy, no models and no network; a separate program supplies those and talks to it over stdin/stdout.
+    - **Standin finds and swaps; the caller decides.** `find` says what looks private, `swap` hides the
+      places it is told to. There is no approval step here, so the caller owes the person one.
+    - **Exact restore.** File restore puts back the first spelling of a value. In live text that can break
+      an edit, so a second spelling gets its own stand-in with the same number: `[PERSONB_1]`. The same
+      idea links short names: `[FIRST_1]`, `[LAST_1]`, `[NICK_1]` belong to `[PERSON_1]`. Both are "forms"
+      on the mapping row. A mapping without forms is unchanged; an older standin refuses one that has them.
+    - **Person-side only.** The answers hold real values, and `find` would say whether a guess is on the
+      list. The hooks block an agent from running it, as with `restore`. Like every hook rule this is a
+      guard, not a wall: a program running as the same user can read the private folder anyway.
+    - **Tables in text** (Markdown, CSV, TSV, with or without printed line numbers) are reported as places.
+      They never refuse; a row that does not fit is left to the word check.
+    - Misses: short forms are not in the known list, so a scan column, `check` and the hooks do not look
+      for "Zelda" alone. `Label: value` lines, JSON and quoted cells that span lines are plain text here.

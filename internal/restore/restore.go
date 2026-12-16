@@ -251,7 +251,7 @@ func analyze(text string, m *mapping.Mapping, r *Result) {
 	for _, loc := range exact.FindAllStringSubmatchIndex(text, -1) {
 		taken = append(taken, [2]int{loc[0], loc[1]})
 		tok := text[loc[0]:loc[1]]
-		if !mapping.ValidCategory(text[loc[2]:loc[3]]) {
+		if !mapping.LooksLikeOurs(tok) {
 			continue // like [COLUMN_2]: not a stand-in
 		}
 		if _, ok := m.Lookup(tok); !ok {

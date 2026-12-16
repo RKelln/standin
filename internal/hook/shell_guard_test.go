@@ -132,6 +132,8 @@ func TestBashPersonOnlyCommandsDenied(t *testing.T) {
 		"STANDIN.EXE Approve",
 		"echo hi; standin init --harness claude",
 		"standin show PERSON_9",
+		"standin live",
+		`echo '{"op":"people"}' | standin live`,
 		"standin show [PERSON_9] [ORG_1]",
 		`script -qc "standin show PERSON_9" /dev/null`,
 	} {

@@ -97,3 +97,25 @@ func TestReviewPrivateMappingIntegrity(t *testing.T) {
 		t.Fatal("valid punctuation-only mapping refused:", err)
 	}
 }
+
+func TestBadFormsAreRefused(t *testing.T) {
+	m := New()
+	p := m.Get("PERSON", "Zelda Quorn")
+	m.Part(p, PartFirst, "Zelda")
+	m.Exact("PERSON", "ZELDA QUORN")
+	good := string(m.Marshal())
+	if _, err := Parse([]byte(good)); err != nil {
+		t.Fatal(err)
+	}
+	for _, swap := range [][2]string{
+		{"[FIRST_1]", "[FIRST_2]"}, {"[FIRST_1]", "[EMAIL_1]"}, {"[FIRST_1]", "[PERSONB_1]"},
+		{"[FIRST_1]", "[OTHER_1]"}, {`"ZELDA QUORN"`, `"Someone Else"`},
+	} {
+		if !strings.Contains(good, swap[0]) {
+			t.Fatalf("%s not in the file", swap[0])
+		}
+		if _, err := Parse([]byte(strings.Replace(good, swap[0], swap[1], 1))); err == nil {
+			t.Errorf("%v was accepted", swap)
+		}
+	}
+}

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
@@ -400,12 +399,8 @@ func runScrub(c *ctx) error {
 		return err
 	}
 	if !exists {
-		entries, err := os.ReadDir(filepath.Join(c.project, "scrubbed"))
-		if err != nil && !os.IsNotExist(err) {
-			return fail.New("read", "I could not check the old scrubbed files safely.")
-		}
-		if len(entries) > 0 {
-			return fail.New("mapping-missing", "Scrubbed files exist, but their mapping is missing. I stopped so old stand-ins are not given to different values. Ask the person to restore the matching private folder from a backup, or move the old scrubbed files away before starting a new mapping.")
+		if err := c.checkOrphans(); err != nil {
+			return err
 		}
 	}
 	ch, err := loadChoices(privDir)

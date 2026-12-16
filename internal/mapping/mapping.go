@@ -52,7 +52,25 @@ type Entry struct {
 	// Kept is set on a NAME word the person later chose to keep. Its stand-in
 	// still restores, but scans no longer look for it.
 	Kept bool `json:"kept,omitempty"`
+	// Forms are other ways the same value is written, each with a stand-in of
+	// its own that has the same number: [FIRST_1] is "Leila" when [PERSON_1] is
+	// "Leila Haddad". Live text uses them so every mention restores exactly.
+	Forms []Form `json:"forms,omitempty"`
 }
+
+// Form is one other written form of an entry.
+type Form struct {
+	Standin string `json:"standin"`
+	Text    string `json:"text"`
+}
+
+// Parts of a person's name a form can stand for. A letter added to a part or a
+// category ([FIRSTB_1], [PERSONB_1]) means: the same thing, written another way.
+const (
+	PartFirst = "FIRST"
+	PartLast  = "LAST"
+	PartNick  = "NICK"
+)
 
 // Value is the spelling restore puts back: the first one seen.
 func (e Entry) Value() string { return e.Spellings[0] }
@@ -68,13 +86,14 @@ type Mapping struct {
 	Entries   []Entry
 	byKey     map[string]int
 	byStandin map[string]int
+	byForm    map[string][2]int // entry, form
 	next      map[string]int
 	added     int
 }
 
 // New returns an empty table.
 func New() *Mapping {
-	return &Mapping{byKey: map[string]int{}, byStandin: map[string]int{}, next: map[string]int{}}
+	return &Mapping{byKey: map[string]int{}, byStandin: map[string]int{}, byForm: map[string][2]int{}, next: map[string]int{}}
 }
 
 // Load reads the table from path. A missing file gives an empty table and exists=false.
@@ -137,6 +156,15 @@ func Parse(b []byte) (*Mapping, error) {
 		m.byStandin[e.Standin] = len(m.Entries)
 		m.Entries = append(m.Entries, e)
 		counts[e.Category]++
+		for j, fm := range e.Forms {
+			if !goodForm(e, sm[2], fm) {
+				return nil, fail.New("mapping-bad", "The mapping file is damaged (a bad written form), so I stopped.")
+			}
+			if _, dup := m.byForm[fm.Standin]; dup {
+				return nil, fail.New("mapping-bad", "The mapping file is damaged (a stand-in is listed twice), so I stopped.")
+			}
+			m.byForm[fm.Standin] = [2]int{len(m.Entries) - 1, j}
+		}
 	}
 	for category, count := range counts {
 		if m.next[category] != count {
@@ -209,13 +237,110 @@ func valueKey(value string) string {
 	return key
 }
 
-// Lookup finds the row for a stand-in.
+// goodForm checks a form read from the file against its entry, whose number is n.
+func goodForm(e Entry, n string, f Form) bool {
+	sm := StandinPattern.FindStringSubmatch(f.Standin)
+	if sm == nil || sm[0] != f.Standin || sm[2] != n || ValidCategory(sm[1]) || strings.TrimSpace(f.Text) == "" {
+		return false
+	}
+	if strings.HasPrefix(sm[1], e.Category) {
+		return valueKey(f.Text) == e.Key
+	}
+	return e.Category == "PERSON" && namePart(sm[1])
+}
+
+// form returns the stand-in for text under tag (a category or a name part) on
+// entry i, adding it if needed: [FIRST_1], then [FIRSTB_1], [FIRSTC_1] ...
+func (m *Mapping) form(i int, tag, text string) string {
+	e := &m.Entries[i]
+	for _, f := range e.Forms {
+		if f.Text == text && strings.HasPrefix(f.Standin, "["+tag) {
+			return f.Standin
+		}
+	}
+	n := e.Standin[len(e.Category)+1:] // "_1]"
+	st := "[" + tag + n
+	for k := 1; ; k++ {
+		_, usedForm := m.byForm[st]
+		if !usedForm && !ValidCategory(st[1:len(st)-len(n)]) {
+			break
+		}
+		suffix := ""
+		for x := k; x > 0; x /= 26 {
+			suffix = string(rune('A'+x%26)) + suffix
+		}
+		st = "[" + tag + suffix + n
+	}
+	m.byForm[st] = [2]int{i, len(e.Forms)}
+	e.Forms = append(e.Forms, Form{Standin: st, Text: text})
+	m.added++
+	return st
+}
+
+// Exact is Get for text that must come back letter for letter: a value already
+// listed with another spelling gets a form of its own.
+func (m *Mapping) Exact(category, value string) string {
+	i, ok := m.byKey[category+"\x00"+valueKey(value)]
+	if !ok || m.Entries[i].Value() == value {
+		return m.Get(category, value)
+	}
+	return m.form(i, category, value)
+}
+
+// Part gives the stand-in for a part of a listed person's name.
+func (m *Mapping) Part(person, part, text string) (string, bool) {
+	i, ok := m.byStandin[person]
+	if !ok || m.Entries[i].Category != "PERSON" || strings.TrimSpace(text) == "" ||
+		(part != PartFirst && part != PartLast && part != PartNick) {
+		return "", false
+	}
+	return m.form(i, part, text), true
+}
+
+// Lookup finds the row for a stand-in. For a form, the row holds that form's
+// text as its only spelling.
 func (m *Mapping) Lookup(standin string) (Entry, bool) {
+	if at, ok := m.byForm[standin]; ok {
+		e := m.Entries[at[0]]
+		return Entry{Standin: standin, Category: e.Category, Key: e.Key, Spellings: []string{e.Forms[at[1]].Text}}, true
+	}
 	i, ok := m.byStandin[standin]
 	if !ok {
 		return Entry{}, false
 	}
 	return m.Entries[i], true
+}
+
+// LooksLikeOurs reports whether text shaped like a stand-in has a category or
+// name part Standin gives out. [COLUMN_2] does not.
+func LooksLikeOurs(standin string) bool {
+	sm := StandinPattern.FindStringSubmatch(standin)
+	return sm != nil && (ValidCategory(sm[1]) || namePart(sm[1]))
+}
+
+func namePart(tag string) bool {
+	return strings.HasPrefix(tag, PartFirst) || strings.HasPrefix(tag, PartLast) || strings.HasPrefix(tag, PartNick)
+}
+
+// Without is a view of m that cannot look up stand-ins in these categories.
+// It is for restoring only: it shares m's rows.
+func (m *Mapping) Without(categories []string) *Mapping {
+	out := &Mapping{Entries: m.Entries, byStandin: map[string]int{}, byForm: map[string][2]int{}}
+	held := map[string]bool{}
+	for _, c := range categories {
+		held[c] = true
+	}
+	for st, i := range m.byStandin {
+		if !held[m.Entries[i].Category] {
+			out.byStandin[st] = i
+		}
+	}
+	for st, at := range m.byForm {
+		if !held[m.Entries[at[0]].Category] {
+			out.byForm[st] = at
+		}
+	}
+	return out
 }
 
 // Added is how many new stand-ins were made since the table was loaded.

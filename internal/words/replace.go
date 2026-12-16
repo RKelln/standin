@@ -29,60 +29,50 @@ const Category = "NAME"
 // joined by hyphens ("oksana-vantreeck"), each part swap says yes to is
 // swapped too. keepCal: the file's rule keeps day and month names.
 func Replace(line string, known *scan.Known, m *mapping.Mapping, swap func(key string) bool, keepCal bool) string {
+	return scan.Swap(line, Spans(line, known, swap, keepCal), m)
+}
+
+// Spans finds what Replace swaps, and changes nothing. A word hit has the
+// category NAME and no stand-in yet.
+func Spans(line string, known *scan.Known, swap func(key string) bool, keepCal bool) []scan.Hit {
 	if strings.TrimSpace(line) == "" {
-		return line
+		return nil
 	}
-	hits := Hits(line, known, keepCal)
-	var b strings.Builder
-	last := 0
+	var out []scan.Hit
 	ok := func(w string) bool {
 		return utf8.RuneCountInString(w) >= 2 && (IsCapitalised(w) || IsUncased(w) || !InDict(w)) && swap(Key(w))
 	}
-	var words func(seg string)
-	words = func(seg string) {
-		pos := 0
-		for _, t := range Tokens(seg) {
-			w := seg[t[0]:t[1]]
+	var words func(from, to int)
+	words = func(from, to int) {
+		for _, t := range Tokens(line[from:to]) {
+			a, b := from+t[0], from+t[1]
+			w := line[a:b]
 			if !ok(w) {
 				if strings.Contains(w, "-") {
-					b.WriteString(seg[pos:t[0]])
-					parts := strings.Split(w, "-")
-					for j, p := range parts {
-						if j > 0 {
-							b.WriteString("-")
-						}
+					for _, p := range strings.Split(w, "-") {
 						if p != "" && ok(p) {
-							words(p)
-						} else {
-							b.WriteString(p)
+							words(a, a+len(p))
 						}
+						a += len(p) + 1
 					}
-					pos = t[1]
 				}
 				continue
 			}
-			base := w
 			if lw := strings.ToLower(strings.ReplaceAll(w, "’", "'")); strings.HasSuffix(lw, "'s") {
 				_, size := utf8.DecodeLastRuneInString(w[:len(w)-1])
-				base = w[:len(w)-1-size]
+				b -= 1 + size
 			}
-			b.WriteString(seg[pos:t[0]])
-			b.WriteString(m.Get(Category, base))
-			pos = t[0] + len(base)
+			out = append(out, scan.Hit{Start: a, End: b, Kind: "word", Category: Category})
 		}
-		b.WriteString(seg[pos:])
 	}
-	for _, h := range hits {
-		words(line[last:h.Start])
-		st := h.Standin
-		if st == "" {
-			st = m.Get(h.Category, line[h.Start:h.End])
-		}
-		b.WriteString(st)
+	last := 0
+	for _, h := range Hits(line, known, keepCal) {
+		words(last, h.Start)
+		out = append(out, h)
 		last = h.End
 	}
-	words(line[last:])
-	return b.String()
+	words(last, len(line))
+	return out
 }
 
 // Choices are the person's word decisions for a project: words to keep as

@@ -65,6 +65,8 @@ standin headers              # if shape hid column headers: look at them, show t
   If an older version made anonymous shape files, clear those old files before sharing the folder.
 - `standin check FILE` looks for real values and private patterns, and names the stand-in, never the value.
 - `standin report` prints an issue report with no data in it. Agents should use it to report problems.
+- `standin live` is for other programs on your computer: it hides and restores text that is not in a file,
+  like a chat message. See [`docs/LIVE.md`](docs/LIVE.md).
 - `standin headers` lists the column headers `shape` hid because they look like names, emails or numbers,
   on your screen. Press Enter to show them all to the AI, or type the numbers to keep hidden. Headers of
   five or more words (questions, labels) are shown without asking. Run `standin shape` again afterwards.
