@@ -69,6 +69,7 @@ type request struct {
 	Text  string   `json:"text"`
 	Spans []Span   `json:"spans"`
 	Hold  []string `json:"hold"` // restore: categories to leave as stand-ins
+	Words []string `json:"words"`
 }
 
 type response struct {
@@ -79,7 +80,9 @@ type response struct {
 	Tables   []Table  `json:"tables,omitempty"`
 	Standins []string `json:"standins,omitempty"` // swap: one for each span, in order
 	People   []Person `json:"people,omitempty"`
-	Left     []string `json:"left,omitempty"` // restore: stand-ins not put back
+	Left     []string `json:"left,omitempty"`   // restore: stand-ins not put back
+	Common   []bool   `json:"common,omitempty"` // common: an English word, one answer for each word, in order
+	First    []bool   `json:"first,omitempty"`  // common: on the first-name list
 }
 
 // Session is one run of the command.
@@ -161,6 +164,12 @@ func (s *Session) answer(line []byte) response {
 		r, err = s.swap(q.Text, q.Spans)
 	case q.Op == "restore":
 		r, err = s.restore(q.Text, q.Hold)
+	case q.Op == "common":
+		for _, w := range q.Words {
+			r.Common = append(r.Common, words.InDict(w))
+			r.First = append(r.First, words.IsFirstName(w))
+		}
+		err = nil
 	case q.Op == "people":
 		r, err = s.people()
 	default:

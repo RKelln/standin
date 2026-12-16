@@ -115,6 +115,10 @@ var Patterns = []*Pattern{
 		re:     regexp.MustCompile(`[1-79]\d{2} \d{3} \d{3}|[1-79]\d{2}-\d{3}-\d{3}|[1-79]\d{8}`),
 		before: isDigitDash, after: isDigitDash,
 		check: func(m string) bool { return LuhnOK(OnlyDigits(m)) }},
+	// Ontario health card: 10 digits in 4-3-3 and a two-letter version code.
+	{Kind: "health card number", Category: "ID",
+		re:     regexp.MustCompile(`[1-9]\d{3}[ -]?\d{3}[ -]?\d{3}[ -]?[A-Z]{2}`),
+		before: isDigitDash, after: IsWordRune},
 	{Kind: "phone number", Category: categoryPhone, re: phoneNA,
 		before: isWordPlus, after: isDigit,
 		check: func(m string) bool { return len(OnlyDigits(m)) >= 10 }},

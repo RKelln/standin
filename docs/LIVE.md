@@ -14,6 +14,7 @@ If anything goes wrong the answer is `{"error":"...","code":"..."}`: **do not se
 | `{"op":"find","text":"..."}` | `spans`: what looks private, with `category` and `why`. `tables`: where each header and cell is. Saves nothing. |
 | `{"op":"swap","text":"...","spans":[...]}` | `text` with those places hidden, and `standins`, one for each place. Saves new ones to the mapping first. |
 | `{"op":"restore","text":"...","hold":["KEY"]}` | `text` with real values back, and `left`: stand-ins not put back (made up, held, or inside a link). |
+| `{"op":"common","words":["grace","bolat"]}` | `common`: for each word, whether it is in the English word list. `first`: whether it is on the first-name list. |
 | `{"op":"people"}` | `people`: each listed person, with their stand-in and name forms. |
 
 `why` is a pattern's name, `known value` (with its `standin`), or a word group: `unusual`, `name-like`, `calendar`.
