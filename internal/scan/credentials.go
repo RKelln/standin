@@ -15,6 +15,10 @@ var passwordURL = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:"'<>]+:([
 var shellReference = regexp.MustCompile(`^(?:\$[A-Za-z_][A-Za-z0-9_]*|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$\([^\r\n]*\)|%[A-Za-z_][A-Za-z0-9_]*%)$`)
 var helpValue = regexp.MustCompile(`^(?:<[A-Za-z_][A-Za-z0-9_-]*>|\[[A-Z_]+\])$`)
 
+// KindCredential is a labelled password, token or key. Files give it a VALUE
+// stand-in; live text gives it a KEY one.
+const KindCredential = "password or key"
+
 func credentialField(s string) bool {
 	s = strings.ToLower(s)
 	switch s {
@@ -99,7 +103,7 @@ func credentialHits(s string) []Hit {
 	var hits []Hit
 	add := func(a, b int) {
 		if !insideStandin(s, a, b) {
-			hits = append(hits, Hit{Start: a, End: b, Kind: "password or key", Category: "VALUE"})
+			hits = append(hits, Hit{Start: a, End: b, Kind: KindCredential, Category: "VALUE"})
 		}
 	}
 	for _, loc := range passwordURL.FindAllStringSubmatchIndex(s, -1) {

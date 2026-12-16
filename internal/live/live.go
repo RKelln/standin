@@ -213,6 +213,9 @@ func (s *Session) find(text string) (response, error) {
 				continue
 			}
 			sp := Span{Start: c.at(base + h.Start), End: c.at(base + h.End), Category: h.Category, Why: h.Kind, Standin: h.Standin}
+			if h.Kind == scan.KindCredential {
+				sp.Category = "KEY"
+			}
 			if h.Kind == "word" {
 				sp.Why = f.Get(words.Key(l[h.Start:h.End])).Group()
 			}

@@ -212,3 +212,18 @@ func TestBadRequestsNeverEchoTheText(t *testing.T) {
 		}
 	}
 }
+
+func TestFindNumbersDatesAndKeys(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "p"))
+	text := "Student number 1008472296, born 1998-04-17. Paid 12345678.90 on 2026-04-17. DOB: March 3, 2001. Card 4821-774-903-KV. password: hunter2-Maple!"
+	got := map[string]string{}
+	for _, sp := range ask(t, s, request{Op: "find", Text: text}).Spans {
+		if sp.Category != "NAME" {
+			got[string([]rune(text)[sp.Start:sp.End])] = sp.Category
+		}
+	}
+	want := map[string]string{"1008472296": "ACCOUNT", "1998-04-17": "ID", "March 3, 2001": "ID", "4821-774-903-KV": "ID", "hunter2-Maple!": "KEY"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v", got)
+	}
+}

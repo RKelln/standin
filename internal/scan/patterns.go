@@ -35,7 +35,6 @@ func isDigitDash(r rune) bool     { return isDigit(r) || r == '-' }
 func isWordPlus(r rune) bool      { return isWordASCII(r) || r == '+' }
 func isWordASCII(r rune) bool     { return r == '_' || isDigit(r) || (r|0x20 >= 'a' && r|0x20 <= 'z') }
 func isLongNumBefore(r rune) bool { return isDigit(r) || strings.ContainsRune(".,$-", r) }
-func isLongNumAfter(r rune) bool  { return isDigit(r) || strings.ContainsRune(".,-", r) }
 
 // LuhnOK reports whether a digit string passes the Luhn checksum.
 func LuhnOK(digits string) bool {
@@ -66,6 +65,8 @@ func OnlyDigits(s string) string {
 
 var usStates = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|" +
 	"MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC"
+
+var months = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 
 var streetWords = "street|st|avenue|ave|road|rd|drive|dr|boulevard|blvd|lane|ln|court|ct|crescent|cres|" +
 	"place|pl|way|terrace|trail|trl|parkway|pkwy|highway|hwy|circle|cir|square|sq|" +
@@ -131,8 +132,14 @@ var Patterns = []*Pattern{
 		re: regexp.MustCompile(`(?i)\b(?:account|acct|a/c|transit|institution|routing|iban|member|policy|licen[cs]e|` +
 			`customer|client)\s*(?:no\.?|number|#|num)?\s*[:#]?\s*([A-Z]{0,4}[\d][\d -]{3,}\d)`)},
 	{Kind: "long number (account?)", Category: categoryAccount,
-		re:     regexp.MustCompile(`\d{8,}`),
-		before: isLongNumBefore, after: isLongNumAfter},
+		// Not part of a longer figure (12345678.90), but a comma or full stop may follow.
+		group: 1, re: regexp.MustCompile(`(\d{8,})(?:[.,-]?(?:[^\d.,-]|$)|[.,-]{2})`),
+		before: isLongNumBefore},
+	// A date is ordinary until the text says somebody was born on it.
+	{Kind: "birth date", Category: "ID", group: 1,
+		re: regexp.MustCompile(`(?i)\b(?:born|birth ?date|birthday|date of birth|d\.?o\.?b\.?|née? le)\b[^\d\n]{0,12}?(` +
+			`\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|` +
+			`(?:` + months + `)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th)? (?:` + months + `)[a-z]*\.?,? \d{4})`)},
 	{Kind: "postal code", Category: categoryPostal,
 		re: regexp.MustCompile(`(?i)\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b`)},
 	{Kind: "ZIP code", Category: categoryPostal,
