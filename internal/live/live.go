@@ -46,7 +46,7 @@ type Span struct {
 	// Standin: from find, the stand-in a known value has. For swap, the person
 	// this is a part of, when Part is set.
 	Standin string `json:"standin,omitempty"`
-	// Part is FIRST, LAST or NICK: this is that part of Standin's name.
+	// Part is FIRST, LAST, NICK or FULL: this is that part of Standin's name.
 	Part string `json:"part,omitempty"`
 }
 

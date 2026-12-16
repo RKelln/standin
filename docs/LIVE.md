@@ -22,7 +22,7 @@ If anything goes wrong the answer is `{"error":"...","code":"..."}`: **do not se
 A place to swap is one of:
 
 - `{"start":3,"end":15,"category":"PERSON"}`: a value. Places must be in order and must not overlap.
-- `{"start":20,"end":25,"standin":"[PERSON_1]","part":"FIRST"}`: part of a listed person's name (`FIRST`, `LAST`, `NICK`).
+- `{"start":20,"end":25,"standin":"[PERSON_1]","part":"FIRST"}`: part of a listed person's name (`FIRST`, `LAST`, `NICK`, or `FULL` when the short name was listed first).
 
 The number ties forms together. `[FIRST_1]` and `[PERSON_1]` are one person. An added letter (`[PERSONB_1]`) is the same
 value written another way, so restore gives back every letter.

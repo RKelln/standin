@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -70,7 +71,11 @@ const (
 	PartFirst = "FIRST"
 	PartLast  = "LAST"
 	PartNick  = "NICK"
+	// PartFull is the full name of a person first listed by a short one.
+	PartFull = "FULL"
 )
+
+var nameParts = []string{PartFirst, PartLast, PartNick, PartFull}
 
 // Value is the spelling restore puts back: the first one seen.
 func (e Entry) Value() string { return e.Spellings[0] }
@@ -291,7 +296,7 @@ func (m *Mapping) Exact(category, value string) string {
 func (m *Mapping) Part(person, part, text string) (string, bool) {
 	i, ok := m.byStandin[person]
 	if !ok || m.Entries[i].Category != "PERSON" || strings.TrimSpace(text) == "" ||
-		(part != PartFirst && part != PartLast && part != PartNick) {
+		!slices.Contains(nameParts, part) {
 		return "", false
 	}
 	return m.form(i, part, text), true
@@ -319,7 +324,12 @@ func LooksLikeOurs(standin string) bool {
 }
 
 func namePart(tag string) bool {
-	return strings.HasPrefix(tag, PartFirst) || strings.HasPrefix(tag, PartLast) || strings.HasPrefix(tag, PartNick)
+	for _, p := range nameParts {
+		if strings.HasPrefix(tag, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Without is a view of m that cannot look up stand-ins in these categories.
