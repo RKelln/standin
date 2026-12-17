@@ -13,6 +13,17 @@ import (
 	"github.com/RKelln/standin/internal/store"
 )
 
+// private is a new private folder path with links resolved, as New expects. On
+// a Mac the temp folder is a link.
+func private(t *testing.T) string {
+	t.Helper()
+	tmp, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(tmp, "p")
+}
+
 func open(t *testing.T, dir string) *Session {
 	t.Helper()
 	if err := store.Ensure(dir); err != nil {
@@ -54,7 +65,7 @@ func at(text, word string, nth int, cat string) Span {
 }
 
 func TestRoundTripIsExact(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "p")
+	dir := private(t)
 	s := open(t, dir)
 	text := "🙂 Zoë Quellbrook wrote.\r\nZOË QUELLBROOK called; zoë quellbrook's order."
 	spans := []Span{at(text, "Zoë Quellbrook", 0, "PERSON"), at(text, "ZOË QUELLBROOK", 0, "PERSON"), at(text, "zoë quellbrook", 0, "PERSON")}
@@ -73,7 +84,7 @@ func TestRoundTripIsExact(t *testing.T) {
 }
 
 func TestNamePartsShareTheNumber(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), "p"))
+	s := open(t, private(t))
 	ask(t, s, request{Op: "swap", Text: "Zelda Quorn", Spans: []Span{{Start: 0, End: 11, Category: "PERSON"}}})
 	text := "Zelda Quorn, Zelda, Quorn, Zed, Zeddy"
 	part := func(word string, nth int, p string) Span {
@@ -95,7 +106,7 @@ func TestNamePartsShareTheNumber(t *testing.T) {
 }
 
 func TestSwapRefusesBadPlaces(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "p")
+	dir := private(t)
 	s := open(t, dir)
 	for name, spans := range map[string][]Span{
 		"overlap":        {{Start: 0, End: 5, Category: "PERSON"}, {Start: 3, End: 8, Category: "PERSON"}},
@@ -116,7 +127,7 @@ func TestSwapRefusesBadPlaces(t *testing.T) {
 }
 
 func TestFind(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), "p"))
+	s := open(t, private(t))
 	text := "é Hi Grace, Bolat's number is 437-555-0117. [PERSON_1] said so on Tuesday."
 	r := ask(t, s, request{Op: "find", Text: text})
 	got := map[string]string{}
@@ -137,7 +148,7 @@ func TestFind(t *testing.T) {
 }
 
 func TestFindTables(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), "p"))
+	s := open(t, private(t))
 	for name, text := range map[string]string{
 		"comma":    "Here it is:\nName,Pay,Note\nZoë,10,\"a, b\"\nQuorn,20,c\n\nThanks",
 		"numbered": "     1\tName,Pay,Note\n     2\tZoë,10,\"a, b\"\n     3\tQuorn,20,c\n",
@@ -172,7 +183,7 @@ func TestFindTables(t *testing.T) {
 }
 
 func TestRestoreHoldsAndReports(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), "p"))
+	s := open(t, private(t))
 	ask(t, s, request{Op: "swap", Text: "hunter2x a@b.example", Spans: []Span{{Start: 0, End: 8, Category: "KEY"}, {Start: 9, End: 20, Category: "EMAIL"}}})
 	r := ask(t, s, request{Op: "restore", Text: "[KEY_1] [EMAIL_1] https://x.example/?q=[EMAIL_1] [FIRST_9] [COLUMN_2]", Hold: []string{"KEY"}})
 	if *r.Text != "[KEY_1] a@b.example https://x.example/?q=[EMAIL_1] [FIRST_9] [COLUMN_2]" ||
@@ -182,7 +193,7 @@ func TestRestoreHoldsAndReports(t *testing.T) {
 }
 
 func TestSeesAChangedMapping(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "p")
+	dir := private(t)
 	s := open(t, dir)
 	m := mapping.New()
 	m.Get("ORG", "Harbourline")
@@ -201,7 +212,7 @@ func TestSeesAChangedMapping(t *testing.T) {
 }
 
 func TestBadRequestsNeverEchoTheText(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), "p"))
+	s := open(t, private(t))
 	for _, line := range []string{`{"op":"Quorn"}`, `{"op":"find","Quorn":1}`, `Quorn`, `{"op":"find","text":7}`} {
 		var out bytes.Buffer
 		if err := s.Serve(strings.NewReader(line+"\n"), &out); err != nil {
@@ -214,7 +225,7 @@ func TestBadRequestsNeverEchoTheText(t *testing.T) {
 }
 
 func TestFindNumbersDatesAndKeys(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), "p"))
+	s := open(t, private(t))
 	text := "Student number 1008472296, born 1998-04-17. Paid 12345678.90 on 2026-04-17. DOB: March 3, 2001. Card 4821-774-903-KV. password: hunter2-Maple!"
 	got := map[string]string{}
 	for _, sp := range ask(t, s, request{Op: "find", Text: text}).Spans {
