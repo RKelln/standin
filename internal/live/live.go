@@ -76,8 +76,9 @@ type request struct {
 	// Only, when present, lists the stand-ins restore may put back: those this
 	// conversation was given. An empty list puts back none.
 	Only *[]string `json:"only"`
-	// Plain restores with no check for links or web-page code. It is for text the
-	// caller only reads itself, and never shows, runs or saves.
+	// Plain restores with no check for links or web-page code: every letter of a
+	// file, or text the caller only reads itself. The caller takes the risk that a
+	// link planted in the text carries a value out when somebody opens it.
 	Plain bool     `json:"plain"`
 	Words []string `json:"words"`
 }
@@ -386,22 +387,24 @@ func (s *Session) restore(q request) (response, error) {
 	if len(q.Hold) > 0 {
 		m = m.Without(q.Hold)
 	}
+	var out string
 	if q.Plain {
-		out := mapping.StandinPattern.ReplaceAllStringFunc(q.Text, func(st string) string {
+		out = mapping.StandinPattern.ReplaceAllStringFunc(q.Text, func(st string) string {
 			if e, ok := m.Lookup(st); ok {
 				return e.Value()
 			}
 			return st
 		})
-		return response{Text: &out}, nil
+	} else {
+		res, err := restore.Restore(q.Text, m, restore.Text)
+		if err != nil {
+			return response{}, err
+		}
+		out = res.Out
 	}
-	res, err := restore.Restore(q.Text, m, restore.Text)
-	if err != nil {
-		return response{}, err
-	}
-	r := response{Text: &res.Out}
+	r := response{Text: &out}
 	// Everything that still looks like one of our stand-ins was left.
-	for _, st := range mapping.StandinPattern.FindAllString(res.Out, -1) {
+	for _, st := range mapping.StandinPattern.FindAllString(out, -1) {
 		if _, ok := s.m.Lookup(st); ok || mapping.LooksLikeOurs(st) {
 			r.Left = append(r.Left, st)
 		}

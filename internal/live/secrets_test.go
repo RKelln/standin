@@ -100,4 +100,8 @@ func TestRestoreOnlyWhatWasGiven(t *testing.T) {
 	if r := ask(t, s, request{Op: "restore", Text: web, Plain: true}); r.Error != "" || *r.Text != "<script>Zelda Quorn</script> https://bad.example/Bolat Pim" {
 		t.Fatalf("plain: %+v", r)
 	}
+	held := ask(t, s, request{Op: "restore", Text: web, Plain: true, Only: &[]string{"[PERSON_1]"}})
+	if strings.Join(held.Left, "") != "[PERSON_2]" {
+		t.Fatalf("plain must say what it left: %+v", held)
+	}
 }

@@ -13,7 +13,7 @@ If anything goes wrong the answer is `{"error":"...","code":"..."}`: **do not se
 |---|---|
 | `{"op":"find","text":"..."}` | `spans`: what looks private, with `category` and `why`. `tables`: where each header and cell is. Saves nothing. |
 | `{"op":"swap","text":"...","spans":[...]}` | `text` with those places hidden, and `standins`, one for each place. Saves new ones to the mapping first. |
-| `{"op":"restore","text":"...","hold":["KEY"]}` | `text` with real values back, and `left`: stand-ins not put back (made up, held, or inside a link). Optional: `"only":["[PERSON_1]"]` puts back just those, such as the ones one conversation was given. `"plain":true` skips the link and web-page checks: only for text your program reads itself and never shows, runs or saves. |
+| `{"op":"restore","text":"...","hold":["KEY"]}` | `text` with real values back, and `left`: stand-ins not put back (made up, held, or inside a link). Optional: `"only":["[PERSON_1]"]` puts back just those, such as the ones one conversation was given. `"plain":true` skips the link and web-page checks: for saving a file letter for letter, or text only your program reads. A link planted in the text can then carry a value out when somebody opens it. |
 | `{"op":"common","words":["grace","bolat"]}` | `common`: for each word, whether it is in the English word list. `first`: whether it is on the first-name list. |
 | `{"op":"people"}` | `people`: each listed person, with their stand-in and name forms. |
 
