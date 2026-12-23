@@ -19,6 +19,10 @@ func TestSecretsFound(t *testing.T) {
 		{`if password == "Lamp-Cedar-77" {`, "Lamp-Cedar-77"},
 		{`{:password => "Lamp-Cedar-77"}`, "Lamp-Cedar-77"},
 		{`const password: string = "Lamp-Cedar-77";`, "Lamp-Cedar-77"},
+		{"<db><password>Lamp-Cedar-77</password></db>", "Lamp-Cedar-77"},
+		{"machine x login zq password Lamp-Cedar-77", "Lamp-Cedar-77"},
+		{"ENV DB_PASSWORD Lamp-Cedar-77", "Lamp-Cedar-77"},
+		{`secret = b"Lamp-Cedar-77"`, "Lamp-Cedar-77"},
 		{"redis://:Lamp77Cedar@host:6379", "Lamp77Cedar"},
 		{"curl -s -u admin:Lamp-Cedar-77 https://x.example", "Lamp-Cedar-77"},
 		{"mysql -uroot -pLampCedar77 shop", "LampCedar77"},
@@ -43,7 +47,7 @@ func TestSecretsFound(t *testing.T) {
 func TestCodeInAPasswordPlaceIsMarked(t *testing.T) {
 	s := open(t, private(t))
 	for _, text := range []string{"  password: string;", "secret = process.env.APP_SECRET;", "token = getToken({ req });", "Login is broken.",
-		"password: str = None", "secret := loc[2]", "password = os.environ[\"X\"]"} {
+		"password: str = None", "secret := loc[2]", "password: { type: String }", "login: async (form) => {", "password = os.environ[\"X\"]"} {
 		r := ask(t, s, request{Op: "find", Text: text})
 		if len(r.Spans) == 0 || r.Spans[0].Category != "KEY" || r.Spans[0].Why != whyCode {
 			t.Errorf("%q: %+v", text, r.Spans)

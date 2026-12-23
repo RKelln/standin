@@ -31,7 +31,8 @@ var flagValue = regexp.MustCompile(`(?:^|[\s"'` + "`" + `])--([A-Za-z][A-Za-z0-9
 // a digit or a sign in it, or "the password for it is wrong" would count.
 var (
 	spokenPassword = regexp.MustCompile(`(?i)\b(?:password|passcode|passphrase|pin)\b[^\n.:=]{1,40}?\b(?:is|was)[ \t]+`)
-	placed         = regexp.MustCompile(`(?i)(?:\bcurl\b[^\n]*?[ \t](?:-u|--user)[ \t]+["']?[^\s:"']+:|\b(?:mysql|mysqldump|mariadb)\b[^\n]*?[ \t]-p|\bsshpass[ \t]+-p[ \t]*|\bbearer[ \t]+)`)
+	placed         = regexp.MustCompile(`(?i)(?:\bcurl\b[^\n]*?[ \t](?:-u|--user)[ \t]+["']?[^\s:"']+:|\b(?:mysql|mysqldump|mariadb)\b[^\n]*?[ \t]-p|\bsshpass[ \t]+-p[ \t]*|\bbearer[ \t]+|` +
+		`\blogin[ \t]+\S+[ \t]+password[ \t]+|^[ \t]*env[ \t]+\w*(?:password|secret|token|key)[ \t]+|<[\w:]*(?:password|passwd|secret|token|apikey)>)`)
 )
 
 // keyFormats are tokens that say what they are by how they start. They need no
@@ -90,7 +91,7 @@ func envCredential(name, value string) bool {
 var (
 	codeWords = map[string]bool{"string": true, "str": true, "bytes": true, "boolean": true, "bool": true, "number": true, "int": true,
 		"integer": true, "any": true, "unknown": true, "object": true, "none": true, "null": true, "nil": true, "undefined": true, "true": true,
-		"false": true, "optional": true, "text": true, "varchar": true, "secretstr": true, "&str": true}
+		"false": true, "optional": true, "text": true, "varchar": true, "secretstr": true, "&str": true, "async": true, "function": true}
 	// "The password is wrong" tells nobody the password.
 	proseWords = map[string]bool{"broken": true, "wrong": true, "required": true, "expired": true, "incorrect": true, "invalid": true,
 		"not": true, "too": true, "the": true, "a": true, "an": true, "missing": true, "needed": true, "set": true, "stored": true, "in": true,
@@ -112,6 +113,9 @@ func LooksLikeCode(s string, a, b int) bool {
 		return masked.MatchString(v) // in quotes it is a value
 	}
 	w := strings.ToLower(strings.TrimRight(v, ";,.:!?)]|"))
+	if len(v) <= 2 && strings.IndexFunc(v, func(r rune) bool { return IsWordRune(r) }) < 0 {
+		return true // the "{" of a block, a bracket
+	}
 	if codeWords[w] || masked.MatchString(v) || strings.HasPrefix(v, "{{") || strings.HasPrefix(v, "${") {
 		return true
 	}
@@ -136,6 +140,9 @@ func credentialValue(s string, start int) (int, int, bool) {
 	}
 	if start == len(s) {
 		return 0, 0, false
+	}
+	if start+1 < len(s) && strings.ContainsRune("bBfFrRuU", rune(s[start])) && (s[start+1] == '"' || s[start+1] == '\'') {
+		start++ // Python's b"..." and f"..."
 	}
 	a, b := start, start
 	quoted := s[a] == '"' || s[a] == '\''
@@ -266,7 +273,11 @@ func credentialHits(s string) []Hit {
 		for _, loc := range re.FindAllStringIndex(s, -1) {
 			a, b, ok := credentialValue(s, loc[1])
 			if ok && a > loc[1] || ok && !LooksLikeCode(s, a, b) {
-				v := strings.TrimRight(s[a:b], ".,;:!?)")
+				v := s[a:b]
+				if strings.HasSuffix(s[:loc[1]], ">") {
+					v, _, _ = strings.Cut(v, "</")
+				}
+				v = strings.TrimRight(v, ".,;:!?)")
 				if len(v) >= 4 && strings.IndexFunc(v, func(r rune) bool { return !unicode.IsLetter(r) }) >= 0 {
 					add(a, a+len(v))
 				}
