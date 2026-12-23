@@ -792,3 +792,14 @@ Six suggestions from a trial on a made-up shop folder. Weighed for general use, 
       They never refuse; a row that does not fit is left to the word check.
     - Misses: short forms are not in the known list, so a scan column, `check` and the hooks do not look
       for "Zelda" alone. `Label: value` lines, JSON and quoted cells that span lines are plain text here.
+
+99. **Live text: secrets, and restoring only what was given** (2026-12-23). From a review by a program that uses `standin live`.
+    - **More secrets are found, in files too.** Tokens with a published prefix (`scan.keyFormats`) need no label. Names
+      such as `PGPASSWORD`, `signing_key` and `SLACK_TOKEN` count, and so does `--password abc`. A passphrase is read to the end of its line.
+    - **Private key blocks** are hidden whole in live text. Files already hide those lines as encoded text.
+    - **A password listed as an ordinary value first** (a table column) is reported as a `KEY`, so a caller that holds keys back holds it.
+    - **Program text in a password's place** (`password: string`, `process.env.X`) is reported with `why: "code"`. Files still
+      hide it, because a file gets it back. A caller that never restores secrets would break every edit to that line.
+    - **`only` and `plain` for restore.** Labels are easy to guess, so a caller with many conversations names the ones each was given.
+    - `@types/node`, `@staticmethod` and `@param` are not usernames.
+    - Misses: a passphrase in a sentence, a secret with no label and no known prefix, and a private key whose first line was cut off.

@@ -19,18 +19,95 @@ var helpValue = regexp.MustCompile(`^(?:<[A-Za-z_][A-Za-z0-9_-]*>|\[[A-Z_]+\])$`
 // stand-in; live text gives it a KEY one.
 const KindCredential = "password or key"
 
+// flagValue is a long command option with its value after a space: --password abc.
+// (With "=" it is an assignment.)
+var flagValue = regexp.MustCompile(`(?:^|[\s"'` + "`" + `])--([A-Za-z][A-Za-z0-9-]*)[ \t]+`)
+
+// keyFormats are tokens that say what they are by how they start. They need no
+// label. Each is one provider's published prefix, so the list is short and exact.
+var keyFormats = regexp.MustCompile(`(?:` + strings.Join([]string{
+	`(?:AKIA|ASIA)[0-9A-Z]{16}`,                               // AWS access key
+	`gh[pousr]_[A-Za-z0-9]{30,}`,                              // GitHub
+	`github_pat_[A-Za-z0-9_]{20,}`,                            //
+	`glpat-[A-Za-z0-9_-]{16,}`,                                // GitLab
+	`xox[abeoprs]-[A-Za-z0-9-]{10,}`,                          // Slack
+	`sk-[A-Za-z0-9_-]{16,}`,                                   // OpenAI, Anthropic and others
+	`[prs]k_(?:live|test)_[A-Za-z0-9]{16,}`,                   // Stripe
+	`whsec_[A-Za-z0-9+/=]{16,}`,                               //
+	`AIza[A-Za-z0-9_-]{30,}`,                                  // Google
+	`npm_[A-Za-z0-9]{30,}`,                                    // npm
+	`pypi-[A-Za-z0-9_-]{20,}`,                                 // PyPI
+	`hf_[A-Za-z0-9]{20,}`,                                     // Hugging Face
+	`SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}`,              // SendGrid
+	`eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*`, // JSON web token
+}, "|") + `)`)
+
+// credentialNames are field names that hold a secret, with "_", "-" and spaces
+// taken out. A longer name that ends in one counts too: DB_PASSWORD, PGPASSWORD.
+var credentialNames = []string{
+	"password", "passwd", "passcode", "passphrase", "pwd", "apikey", "accesstoken", "refreshtoken", "authtoken",
+	"clientsecret", "secret", "secretkey", "signingkey", "privatekey", "encryptionkey", "secretaccesskey",
+}
+
+func bareName(s string) string {
+	return strings.NewReplacer("_", "", "-", "", " ", "").Replace(strings.ToLower(s))
+}
+
 func credentialField(s string) bool {
-	s = strings.ToLower(s)
-	switch s {
-	case "password", "passwd", "passcode", "pin", "api key", "api-key", "apikey", "api_key", "access_token", "refresh_token", "auth_token", "client_secret", "secret", "token", "login":
+	n := bareName(s)
+	switch n {
+	case "pin", "token", "login":
 		return true
 	}
-	for _, suffix := range []string{"_password", "_passwd", "_passcode", "_api_key", "_apikey", "_access_token", "_refresh_token", "_auth_token", "_client_secret", "_secret"} {
-		if strings.HasSuffix(s, suffix) {
+	for _, name := range credentialNames {
+		if strings.HasSuffix(n, name) {
 			return true
 		}
 	}
 	return false
+}
+
+// envCredential: SLACK_TOKEN=..., MAPS_KEY=... The name alone is not enough
+// (CACHE_KEY=users), so the value must look made up too.
+func envCredential(name, value string) bool {
+	if strings.ToUpper(name) != name || !(strings.HasSuffix(name, "_TOKEN") || strings.HasSuffix(name, "_KEY") || strings.HasSuffix(name, "_PASS")) {
+		return false
+	}
+	return len(value) >= 8 && strings.ContainsAny(value, "0123456789") && strings.IndexFunc(value, unicode.IsLetter) >= 0
+}
+
+var (
+	codeWords = map[string]bool{"string": true, "str": true, "bytes": true, "boolean": true, "bool": true, "number": true, "int": true,
+		"integer": true, "any": true, "unknown": true, "object": true, "none": true, "null": true, "nil": true, "undefined": true, "true": true,
+		"false": true, "optional": true, "text": true, "varchar": true, "secretstr": true, "&str": true}
+	// "The password is wrong" tells nobody the password.
+	proseWords = map[string]bool{"broken": true, "wrong": true, "required": true, "expired": true, "incorrect": true, "invalid": true,
+		"not": true, "too": true, "the": true, "a": true, "an": true, "missing": true, "needed": true, "set": true, "stored": true, "in": true,
+		"on": true, "for": true, "hashed": true, "encrypted": true, "reset": true, "used": true, "always": true, "never": true, "now": true,
+		"no": true, "correct": true, "empty": true, "only": true, "being": true, "what": true, "that": true, "your": true, "my": true}
+	codeCall   = regexp.MustCompile(`^(?:await\s+|new\s+)?[A-Za-z_$][A-Za-z_$.]*\(`)
+	codeMember = regexp.MustCompile(`^(?:process|os|sys|self|this|config|cfg|conf|settings|env|props|options|opts|args|req|request|res|response|form|user|` +
+		`app|ctx|context|data|body|params|secrets|credentials|import|input|event|state|values|inputs|var|local|module)(?:\.[A-Za-z_$]|\[)`)
+	masked = regexp.MustCompile(`^[*•xX.]{3,}$`)
+)
+
+// LooksLikeCode reports whether the credential at s[a:b] reads as program text or
+// prose and not as a secret: a type (password: string), a call, a lookup
+// (process.env.X), or "the password is wrong". Files hide it anyway, since a file
+// restores it. A caller for whom a hidden secret is gone for good may use this.
+func LooksLikeCode(s string, a, b int) bool {
+	v := s[a:b]
+	if a > 0 && strings.ContainsRune("\"'`", rune(s[a-1])) {
+		return masked.MatchString(v) // in quotes it is a value
+	}
+	w := strings.ToLower(strings.TrimRight(v, ";,.:!?)]|"))
+	if codeWords[w] || masked.MatchString(v) || strings.HasPrefix(v, "{{") || strings.HasPrefix(v, "${") {
+		return true
+	}
+	if proseWords[w] && regexp.MustCompile(`(?i)\bis[ \t]*$`).MatchString(s[:a]) {
+		return true
+	}
+	return codeCall.MatchString(s[a:]) || codeMember.MatchString(v)
 }
 
 // credentialValue reads a single quoted string or unquoted token. The surrounding
@@ -99,6 +176,18 @@ func credentialValue(s string, start int) (int, int, bool) {
 	return a, b, true
 }
 
+// lineTail is the end of the line s[a:] is on, without spaces.
+func lineTail(s string, a int) int {
+	b := len(s)
+	if i := strings.IndexAny(s[a:], "\r\n"); i >= 0 {
+		b = a + i
+	}
+	return a + len(strings.TrimRight(s[a:b], " \t"))
+}
+
+// Credentials returns the labelled passwords and known key formats in s.
+func Credentials(s string) []Hit { return credentialHits(s) }
+
 func credentialHits(s string) []Hit {
 	var hits []Hit
 	add := func(a, b int) {
@@ -129,10 +218,12 @@ func credentialHits(s string) []Hit {
 				continue
 			}
 		}
-		if !credentialField(s[loc[2]:loc[3]]) {
-			continue
-		}
-		if a, b, ok := credentialValue(s, loc[1]); ok {
+		name := s[loc[2]:loc[3]]
+		field := credentialField(name)
+		if a, b, ok := credentialValue(s, loc[1]); ok && (field || envCredential(name, s[a:b])) {
+			if bareName(name) == "passphrase" && s[a-1] != '"' && s[a-1] != '\'' {
+				b = lineTail(s, a) // a passphrase is several words
+			}
 			if a == loc[1] && strings.EqualFold(s[a:b], s[loc[2]:loc[3]]) {
 				continue // api_key=api_key is a variable, not a supplied value.
 			}
@@ -143,6 +234,25 @@ func credentialHits(s string) []Hit {
 		if a, b, ok := credentialValue(s, loc[1]); ok {
 			add(a, b)
 		}
+	}
+	for _, loc := range flagValue.FindAllStringSubmatchIndex(s, -1) {
+		if !credentialField(s[loc[2]:loc[3]]) {
+			continue
+		}
+		// "use --password to log in" is prose: a value typed after an option has a sign or a digit in it.
+		if a, b, ok := credentialValue(s, loc[1]); ok && strings.IndexFunc(s[a:b], func(r rune) bool { return !unicode.IsLetter(r) }) >= 0 && s[a] != '-' {
+			add(a, b)
+		}
+	}
+	for _, loc := range keyFormats.FindAllStringIndex(s, -1) {
+		a, b := loc[0], loc[1]
+		if r, ok := runeBefore(s, a); ok && (IsWordRune(r) || r == '-') {
+			continue
+		}
+		if strings.HasPrefix(s[a:b], "sk-") && !strings.ContainsAny(s[a:b], "0123456789") {
+			continue // sk-some-css-class
+		}
+		add(a, b)
 	}
 	// Nested labels can occur inside a URL password. Mask the union rather
 	// than let the first rule's shorter match leave a credential tail visible.

@@ -332,6 +332,30 @@ func namePart(tag string) bool {
 	return false
 }
 
+// Listed gives the stand-in value already has in category, if any, without adding one.
+func (m *Mapping) Listed(category, value string) (string, bool) {
+	i, ok := m.byKey[category+"\x00"+valueKey(value)]
+	if !ok {
+		return "", false
+	}
+	return m.Entries[i].Standin, true
+}
+
+// Only is a view of m that can look up just these stand-ins. It is for
+// restoring only: it shares m's rows.
+func (m *Mapping) Only(standins []string) *Mapping {
+	out := &Mapping{Entries: m.Entries, byStandin: map[string]int{}, byForm: map[string][2]int{}}
+	for _, st := range standins {
+		if i, ok := m.byStandin[st]; ok {
+			out.byStandin[st] = i
+		}
+		if at, ok := m.byForm[st]; ok {
+			out.byForm[st] = at
+		}
+	}
+	return out
+}
+
 // Without is a view of m that cannot look up stand-ins in these categories.
 // It is for restoring only: it shares m's rows.
 func (m *Mapping) Without(categories []string) *Mapping {

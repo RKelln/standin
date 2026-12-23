@@ -20,6 +20,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -41,7 +43,9 @@ type Span struct {
 	End      int    `json:"end"`
 	Category string `json:"category,omitempty"`
 	// Why is "known value", a pattern's name, or a word group: "unusual",
-	// "name-like" or "calendar".
+	// "name-like", "calendar" or "encoded" (a machine-written run: a hash, an id).
+	// "code" is a password's place that holds program text or prose:
+	// password: string.
 	Why string `json:"why,omitempty"`
 	// Standin: from find, the stand-in a known value has. For swap, the person
 	// this is a part of, when Part is set.
@@ -69,6 +73,12 @@ type request struct {
 	Text  string   `json:"text"`
 	Spans []Span   `json:"spans"`
 	Hold  []string `json:"hold"` // restore: categories to leave as stand-ins
+	// Only, when present, lists the stand-ins restore may put back: those this
+	// conversation was given. An empty list puts back none.
+	Only *[]string `json:"only"`
+	// Plain restores with no check for links or web-page code. It is for text the
+	// caller only reads itself, and never shows, runs or saves.
+	Plain bool     `json:"plain"`
 	Words []string `json:"words"`
 }
 
@@ -163,7 +173,7 @@ func (s *Session) answer(line []byte) response {
 	case q.Op == "swap":
 		r, err = s.swap(q.Text, q.Spans)
 	case q.Op == "restore":
-		r, err = s.restore(q.Text, q.Hold)
+		r, err = s.restore(q)
 	case q.Op == "common":
 		for _, w := range q.Words {
 			r.Common = append(r.Common, words.InDict(w))
@@ -213,16 +223,28 @@ func (s *Session) find(text string) (response, error) {
 				continue
 			}
 			sp := Span{Start: c.at(base + h.Start), End: c.at(base + h.End), Category: h.Category, Why: h.Kind, Standin: h.Standin}
-			if h.Kind == scan.KindCredential {
+			value := l[h.Start:h.End]
+			switch {
+			case h.Kind == scan.KindCredential:
 				sp.Category = "KEY"
-			}
-			if h.Kind == "word" {
-				sp.Why = f.Get(words.Key(l[h.Start:h.End])).Group()
+				if scan.LooksLikeCode(l, h.Start, h.End) {
+					sp.Why = whyCode
+				}
+			case h.Standin != "" && h.Category != "KEY" && s.isSecret(l, h):
+				// Listed as something else first (a table column, a file), but it is a
+				// password: it must not be put back as an ordinary value.
+				sp.Category, sp.Why, sp.Standin = "KEY", scan.KindCredential, ""
+			case h.Kind == "word":
+				c := f.Get(words.Key(value))
+				if sp.Why = c.Group(); c.Reasons&words.MachineText != 0 {
+					sp.Why = "encoded"
+				}
 			}
 			r.Spans = append(r.Spans, sp)
 		}
 		base += len(l) + 1
 	}
+	r.Spans = keyBlocks(text, r.Spans)
 	place := func(at [2]int) Span { return Span{Start: c.at(at[0]), End: c.at(at[1])} }
 	for _, t := range dataset.Tables(text) {
 		out := Table{Kind: t.Kind}
@@ -237,6 +259,50 @@ func (s *Session) find(text string) (response, error) {
 		r.Tables = append(r.Tables, out)
 	}
 	return r, nil
+}
+
+const whyCode = "code"
+
+// isSecret reports whether a listed value is a password: on the list as a KEY
+// too, or in a password's place in this line.
+func (s *Session) isSecret(line string, h scan.Hit) bool {
+	if _, ok := s.m.Listed("KEY", line[h.Start:h.End]); ok {
+		return true
+	}
+	for _, c := range scan.Credentials(line) {
+		if c.Start < h.End && c.End > h.Start && !scan.LooksLikeCode(line, c.Start, c.End) {
+			return true
+		}
+	}
+	return false
+}
+
+// keyBlock is a private key as OpenSSL and OpenSSH write it. One cut off before
+// its last line still counts.
+var keyBlock = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----(.*?)(?:-----END |\z)`)
+
+// keyBlocks adds the body of each private key, which runs over many lines, and
+// takes out what the line checks found inside it.
+func keyBlocks(text string, spans []Span) []Span {
+	c := counter{s: text}
+	for _, loc := range keyBlock.FindAllStringSubmatchIndex(text, -1) {
+		body := text[loc[2]:loc[3]]
+		a := loc[2] + len(body) - len(strings.TrimLeft(body, " \t\r\n"))
+		b := loc[2] + len(strings.TrimRight(body, " \t\r\n"))
+		if a >= b || scan.HasStandin(text[a:b]) {
+			continue
+		}
+		key := Span{Start: c.at(a), End: c.at(b), Category: "KEY", Why: "private key"}
+		var out []Span
+		for _, sp := range spans {
+			if sp.End <= key.Start || sp.Start >= key.End {
+				out = append(out, sp)
+			}
+		}
+		spans = append(out, key)
+	}
+	sort.SliceStable(spans, func(i, j int) bool { return spans[i].Start < spans[j].Start })
+	return spans
 }
 
 func (s *Session) swap(text string, spans []Span) (r response, err error) {
@@ -309,15 +375,27 @@ func (s *Session) swap(text string, spans []Span) (r response, err error) {
 	return r, nil
 }
 
-func (s *Session) restore(text string, hold []string) (response, error) {
+func (s *Session) restore(q request) (response, error) {
 	if err := s.load(); err != nil {
 		return response{}, err
 	}
 	m := s.m
-	if len(hold) > 0 {
-		m = m.Without(hold)
+	if q.Only != nil {
+		m = m.Only(*q.Only)
 	}
-	res, err := restore.Restore(text, m, restore.Text)
+	if len(q.Hold) > 0 {
+		m = m.Without(q.Hold)
+	}
+	if q.Plain {
+		out := mapping.StandinPattern.ReplaceAllStringFunc(q.Text, func(st string) string {
+			if e, ok := m.Lookup(st); ok {
+				return e.Value()
+			}
+			return st
+		})
+		return response{Text: &out}, nil
+	}
+	res, err := restore.Restore(q.Text, m, restore.Text)
 	if err != nil {
 		return response{}, err
 	}

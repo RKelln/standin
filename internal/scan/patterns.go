@@ -89,6 +89,12 @@ var atWords = map[string]bool{
 	"layer": true, "container": true, "charset": true, "page": true, "property": true,
 	"scope": true, "apply": true, "override": true, "deprecated": true, "suppress": true,
 	"namespace": true, "starting-style": true, "tailwind": true,
+	// Decorators in Python's own library, and JSDoc and Javadoc tags.
+	"staticmethod": true, "classmethod": true, "dataclass": true, "abstractmethod": true, "contextmanager": true,
+	"cached_property": true, "lru_cache": true, "wraps": true, "overload": true, "final": true,
+	"param": true, "params": true, "returns": true, "return": true, "throws": true, "type": true, "typedef": true, "see": true,
+	"example": true, "default": true, "template": true, "since": true, "todo": true, "inheritdoc": true, "ts-ignore": true,
+	"ts-expect-error": true, "ts-nocheck": true,
 }
 
 var phoneNA = regexp.MustCompile(`(?:\+?1[ .-]?)?\(?[2-9]\d{2}\)?[ .-]?\d{3}[ .-]?\d{4}`)
@@ -99,6 +105,7 @@ var Patterns = []*Pattern{
 	{Kind: kindEmail, Category: categoryEmail, re: emailRe},
 	{Kind: kindHandle, Category: categoryUser, re: handleRe,
 		before: isWordPlus,
+		after:  func(r rune) bool { return r == '/' }, // @types/node is a package, not a person
 		check: func(m string) bool {
 			// A handle holds at least one letter ("@123" is a number), and is
 			// not a CSS at-rule or a decorator keyword.

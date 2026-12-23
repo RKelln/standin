@@ -13,11 +13,13 @@ If anything goes wrong the answer is `{"error":"...","code":"..."}`: **do not se
 |---|---|
 | `{"op":"find","text":"..."}` | `spans`: what looks private, with `category` and `why`. `tables`: where each header and cell is. Saves nothing. |
 | `{"op":"swap","text":"...","spans":[...]}` | `text` with those places hidden, and `standins`, one for each place. Saves new ones to the mapping first. |
-| `{"op":"restore","text":"...","hold":["KEY"]}` | `text` with real values back, and `left`: stand-ins not put back (made up, held, or inside a link). |
+| `{"op":"restore","text":"...","hold":["KEY"]}` | `text` with real values back, and `left`: stand-ins not put back (made up, held, or inside a link). Optional: `"only":["[PERSON_1]"]` puts back just those, such as the ones one conversation was given. `"plain":true` skips the link and web-page checks: only for text your program reads itself and never shows, runs or saves. |
 | `{"op":"common","words":["grace","bolat"]}` | `common`: for each word, whether it is in the English word list. `first`: whether it is on the first-name list. |
 | `{"op":"people"}` | `people`: each listed person, with their stand-in and name forms. |
 
-`why` is a pattern's name, `known value` (with its `standin`), or a word group: `unusual`, `name-like`, `calendar`.
+`why` is a pattern's name, `known value` (with its `standin`), or a word group: `unusual`, `name-like`, `calendar`,
+`encoded` (a hash or an id). A password or key has the category `KEY`. When its `why` is `code`, the place holds program text or
+prose, such as `password: string` or "the password is wrong". Hiding that protects nothing, so you may leave it.
 `find` only reports. You decide what to hide, and the person should have a say.
 
 A place to swap is one of:
@@ -28,4 +30,5 @@ A place to swap is one of:
 The number ties forms together. `[FIRST_1]` and `[PERSON_1]` are one person. An added letter (`[PERSONB_1]`) is the same
 value written another way, so restore gives back every letter.
 
-Send valid UTF-8. Text that already holds something shaped like a stand-in is left as it is, and `restore` will fill it in.
+Send valid UTF-8. Text that already holds something shaped like a stand-in is left as it is, and `restore` will fill it in:
+mark those yourself first, or limit restore with `only`.
