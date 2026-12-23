@@ -11,7 +11,7 @@ import (
 // recognize labelled values rather than guessing from a string's randomness.
 var credentialAssignment = regexp.MustCompile(`(?i)([a-z][a-z0-9_-]{0,95}|api key)(?:\\?["'])?[ \t]*(?:[:=]|\bis\b)[ \t]*`)
 var authorizationPrefix = regexp.MustCompile(`(?i)\bauthorization(?:\\?["'])?[ \t]*[:=][ \t]*(?:\\?["'])?(?:bearer|basic)[ \t]+`)
-var passwordURL = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:"'<>]+:([^\s/@"'<>]+)@`)
+var passwordURL = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:"'<>]*:([^\s/@"'<>]+)@`)
 var shellReference = regexp.MustCompile(`^(?:\$[A-Za-z_][A-Za-z0-9_]*|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$\([^\r\n]*\)|%[A-Za-z_][A-Za-z0-9_]*%)$`)
 var helpValue = regexp.MustCompile(`^(?:<[A-Za-z_][A-Za-z0-9_-]*>|\[[A-Z_]+\])$`)
 
@@ -22,6 +22,14 @@ const KindCredential = "password or key"
 // flagValue is a long command option with its value after a space: --password abc.
 // (With "=" it is an assignment.)
 var flagValue = regexp.MustCompile(`(?:^|[\s"'` + "`" + `])--([A-Za-z][A-Za-z0-9-]*)[ \t]+`)
+
+// spokenPassword is "the password for the wifi is ...", and placed are the places
+// where a command takes a password with no name in front. What follows must have
+// a digit or a sign in it, or "the password for it is wrong" would count.
+var (
+	spokenPassword = regexp.MustCompile(`(?i)\b(?:password|passcode|passphrase|pin)\b[^\n.:=]{1,40}?\b(?:is|was)[ \t]+`)
+	placed         = regexp.MustCompile(`(?i)(?:\bcurl\b[^\n]*?[ \t](?:-u|--user)[ \t]+["']?[^\s:"']+:|\b(?:mysql|mysqldump|mariadb)\b[^\n]*?[ \t]-p|\bsshpass[ \t]+-p[ \t]*|\bbearer[ \t]+)`)
+)
 
 // keyFormats are tokens that say what they are by how they start. They need no
 // label. Each is one provider's published prefix, so the list is short and exact.
@@ -242,6 +250,17 @@ func credentialHits(s string) []Hit {
 		// "use --password to log in" is prose: a value typed after an option has a sign or a digit in it.
 		if a, b, ok := credentialValue(s, loc[1]); ok && strings.IndexFunc(s[a:b], func(r rune) bool { return !unicode.IsLetter(r) }) >= 0 && s[a] != '-' {
 			add(a, b)
+		}
+	}
+	for _, re := range []*regexp.Regexp{spokenPassword, placed} {
+		for _, loc := range re.FindAllStringIndex(s, -1) {
+			a, b, ok := credentialValue(s, loc[1])
+			if ok && a > loc[1] || ok && !LooksLikeCode(s, a, b) {
+				v := strings.TrimRight(s[a:b], ".,;:!?)")
+				if len(v) >= 4 && strings.IndexFunc(v, func(r rune) bool { return !unicode.IsLetter(r) }) >= 0 {
+					add(a, a+len(v))
+				}
+			}
 		}
 	}
 	for _, loc := range keyFormats.FindAllStringIndex(s, -1) {

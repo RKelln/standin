@@ -15,6 +15,11 @@ func TestSecretsFound(t *testing.T) {
 		{"signing_key: Zk38fJq02LmXcVb71TnR", "Zk38fJq02LmXcVb71TnR"},
 		{"SLACK_TOKEN=lamp4821cedar", "lamp4821cedar"},
 		{"run it --password Lamp-Cedar-77 now", "Lamp-Cedar-77"},
+		{"redis://:Lamp77Cedar@host:6379", "Lamp77Cedar"},
+		{"curl -s -u admin:Lamp-Cedar-77 https://x.example", "Lamp-Cedar-77"},
+		{"mysql -uroot -pLampCedar77 shop", "LampCedar77"},
+		{"The password for the wifi is Lamp-Cedar-77.", "Lamp-Cedar-77"},
+		{"Bearer q8ZtR2mLx7VbN4kWc9Yd", "q8ZtR2mLx7VbN4kWc9Yd"},
 		{"passphrase: lamp cedar seven", "lamp cedar seven"},
 		{"-----BEGIN RSA " + "PRIVATE KEY-----\nMIIEpAIBAAKC\nZelda+Q2xLmT7v\n-----END RSA PRIVATE KEY-----\nbye", "MIIEpAIBAAKC\nZelda+Q2xLmT7v"},
 		{"é -----BEGIN " + "PRIVATE KEY-----\nMIIEpAIBAAKC\ncut off", "MIIEpAIBAAKC\ncut off"},
@@ -45,7 +50,7 @@ func TestCodeInAPasswordPlaceIsMarked(t *testing.T) {
 			t.Errorf("%q: %+v", text, r.Spans)
 		}
 	}
-	for _, text := range []string{`import x from "@types/node"`, "@staticmethod", "CACHE_KEY=users", "class sk-some-css-class-name"} {
+	for _, text := range []string{`import x from "@types/node"`, "@staticmethod", "CACHE_KEY=users", "The password for the wifi is wrong again", "the bearer of this letter", "mysql -p shop", "curl -u admin https://x.example", "class sk-some-css-class-name"} {
 		for _, sp := range ask(t, s, request{Op: "find", Text: text}).Spans {
 			if sp.Category == "KEY" || sp.Category == "USERNAME" {
 				t.Errorf("%q: %+v", text, sp)
