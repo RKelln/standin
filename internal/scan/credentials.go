@@ -9,7 +9,10 @@ import (
 
 // These are context rules, not a general secret detector. They deliberately
 // recognize labelled values rather than guessing from a string's randomness.
-var credentialAssignment = regexp.MustCompile(`(?i)([a-z][a-z0-9_-]{0,95}|api key)(?:\\?["'])?[ \t]*(?:[:=]|\bis\b)[ \t]*`)
+var credentialAssignment = regexp.MustCompile(`(?i)([a-z][a-z0-9_-]{0,95}|api key)(?:\\?["'])?[ \t]*(?::=|=>|={1,3}|:|\bis\b)[ \t]*`)
+
+// const password: string = "..." has a type between the name and the value.
+var typedAssignment = regexp.MustCompile(`([A-Za-z][A-Za-z0-9_]{0,95})\??:[ \t]*[A-Za-z_][\w.\[\]<>| ]{0,40}?[ \t]*=[ \t]*(["'])`)
 var authorizationPrefix = regexp.MustCompile(`(?i)\bauthorization(?:\\?["'])?[ \t]*[:=][ \t]*(?:\\?["'])?(?:bearer|basic)[ \t]+`)
 var passwordURL = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:"'<>]*:([^\s/@"'<>]+)@`)
 var shellReference = regexp.MustCompile(`^(?:\$[A-Za-z_][A-Za-z0-9_]*|\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$\([^\r\n]*\)|%[A-Za-z_][A-Za-z0-9_]*%)$`)
@@ -93,7 +96,7 @@ var (
 		"not": true, "too": true, "the": true, "a": true, "an": true, "missing": true, "needed": true, "set": true, "stored": true, "in": true,
 		"on": true, "for": true, "hashed": true, "encrypted": true, "reset": true, "used": true, "always": true, "never": true, "now": true,
 		"no": true, "correct": true, "empty": true, "only": true, "being": true, "what": true, "that": true, "your": true, "my": true}
-	codeCall   = regexp.MustCompile(`^(?:await\s+|new\s+)?[A-Za-z_$][A-Za-z_$.]*\(`)
+	codeCall   = regexp.MustCompile(`^(?:await\s+|new\s+)?[A-Za-z_$][A-Za-z_$.]*(?:\(|\[[\w.*+-]*\])`)
 	codeMember = regexp.MustCompile(`^(?:process|os|sys|self|this|config|cfg|conf|settings|env|props|options|opts|args|req|request|res|response|form|user|` +
 		`app|ctx|context|data|body|params|secrets|credentials|import|input|event|state|values|inputs|var|local|module)(?:\.[A-Za-z_$]|\[)`)
 	masked = regexp.MustCompile(`^[*•xX.]{3,}$`)
@@ -250,6 +253,13 @@ func credentialHits(s string) []Hit {
 		// "use --password to log in" is prose: a value typed after an option has a sign or a digit in it.
 		if a, b, ok := credentialValue(s, loc[1]); ok && strings.IndexFunc(s[a:b], func(r rune) bool { return !unicode.IsLetter(r) }) >= 0 && s[a] != '-' {
 			add(a, b)
+		}
+	}
+	for _, loc := range typedAssignment.FindAllStringSubmatchIndex(s, -1) {
+		if credentialField(s[loc[2]:loc[3]]) {
+			if a, b, ok := credentialValue(s, loc[4]); ok {
+				add(a, b)
+			}
 		}
 	}
 	for _, re := range []*regexp.Regexp{spokenPassword, placed} {
