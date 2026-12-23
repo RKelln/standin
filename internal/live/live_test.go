@@ -233,7 +233,7 @@ func TestFindNumbersDatesAndKeys(t *testing.T) {
 			got[string([]rune(text)[sp.Start:sp.End])] = sp.Category
 		}
 	}
-	want := map[string]string{"1008472296": "ACCOUNT", "1998-04-17": "ID", "March 3, 2001": "ID", "4821-774-903-KV": "ID", "hunter2-Maple!": "KEY"}
+	want := map[string]string{"1008472296": "ID", "1998-04-17": "ID", "March 3, 2001": "ID", "4821-774-903-KV": "ID", "hunter2-Maple!": "KEY"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v", got)
 	}

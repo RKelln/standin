@@ -801,5 +801,6 @@ Six suggestions from a trial on a made-up shop folder. Weighed for general use, 
     - **Program text in a password's place** (`password: string`, `process.env.X`) is reported with `why: "code"`. Files still
       hide it, because a file gets it back. A caller that never restores secrets would break every edit to that line.
     - **`only` and `plain` for restore.** Labels are easy to guess, so a caller with many conversations names the ones each was given.
+    - Passport, permit, student and similar numbers are found when a label with "number", "no." or "#" comes first.
     - `@types/node`, `@staticmethod` and `@param` are not usernames.
     - Misses: a passphrase in a sentence, a secret with no label and no known prefix, and a private key whose first line was cut off.

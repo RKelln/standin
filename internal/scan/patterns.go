@@ -137,7 +137,11 @@ var Patterns = []*Pattern{
 		re: regexp.MustCompile(`\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b`)},
 	{Kind: "account number", Category: categoryAccount, group: 1,
 		re: regexp.MustCompile(`(?i)\b(?:account|acct|a/c|transit|institution|routing|iban|member|policy|licen[cs]e|` +
-			`customer|client)\s*(?:no\.?|number|#|num)?\s*[:#]?\s*([A-Z]{0,4}[\d][\d -]{3,}\d)`)},
+			`customer|client)\s*(?:no\.?|number|#|num)?\s*[:#]?\s*(?:is\s+)?([A-Z]{0,4}[\d][\d -]{3,}\d)`)},
+	// The same, for papers about a person. These words are common, so "number", "no." or "#" must follow.
+	{Kind: "ID number", Category: categoryID, group: 1,
+		re: regexp.MustCompile(`(?i)\b(?:passport|permit|visa|student|employee|staff|patient|chart|claim|case|registration|health card|badge)\s+(?:no\.?|number|num|#|id)` +
+			`\s*(?:is\b|[:#=])?\s*([A-Z]{0,4}-?\d[\dA-Z-]{3,}\d)\b`)},
 	{Kind: "long number (account?)", Category: categoryAccount,
 		// Not part of a longer figure (12345678.90), but a comma or full stop may follow.
 		group: 1, re: regexp.MustCompile(`(\d{8,})(?:[.,-]?(?:[^\d.,-]|$)|[.,-]{2})`),

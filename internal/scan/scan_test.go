@@ -209,3 +209,18 @@ func TestKnownSkipsPlaceholders(t *testing.T) {
 		t.Fatalf("got %q", out)
 	}
 }
+
+func TestLabelledIDNumbers(t *testing.T) {
+	for in, want := range map[string]string{
+		"My work permit number is U123456789.": "My work permit number is [ID_1].",
+		"Passport no. QX204918, please":        "Passport no. [ID_1], please",
+		"Student #: 10-0847":                   "Student #: [ID_1]",
+		"account number is 5527-0093":          "account number is [ACCOUNT_1]",
+		"in case 1234 fails":                   "in case 1234 fails",
+		"The student number grew by 12":        "The student number grew by 12",
+	} {
+		if got, _ := Replace(in, nil, mapping.New()); got != want {
+			t.Errorf("%q: got %q", in, got)
+		}
+	}
+}
