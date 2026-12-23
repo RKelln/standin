@@ -47,7 +47,7 @@ func TestSecretsFound(t *testing.T) {
 func TestCodeInAPasswordPlaceIsMarked(t *testing.T) {
 	s := open(t, private(t))
 	for _, text := range []string{"  password: string;", "secret = process.env.APP_SECRET;", "token = getToken({ req });", "Login is broken.",
-		"password: str = None", "secret := loc[2]", "password: { type: String }", "login: async (form) => {", "password = os.environ[\"X\"]"} {
+		"password: str = None", "secret := loc[2]", "it is a password: it must not be put back", "password: { type: String }", "login: async (form) => {", "password = os.environ[\"X\"]"} {
 		r := ask(t, s, request{Op: "find", Text: text})
 		if len(r.Spans) == 0 || r.Spans[0].Category != "KEY" || r.Spans[0].Why != whyCode {
 			t.Errorf("%q: %+v", text, r.Spans)

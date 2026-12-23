@@ -96,7 +96,11 @@ var (
 	proseWords = map[string]bool{"broken": true, "wrong": true, "required": true, "expired": true, "incorrect": true, "invalid": true,
 		"not": true, "too": true, "the": true, "a": true, "an": true, "missing": true, "needed": true, "set": true, "stored": true, "in": true,
 		"on": true, "for": true, "hashed": true, "encrypted": true, "reset": true, "used": true, "always": true, "never": true, "now": true,
-		"no": true, "correct": true, "empty": true, "only": true, "being": true, "what": true, "that": true, "your": true, "my": true}
+		"no": true, "correct": true, "empty": true, "only": true, "being": true, "what": true, "that": true, "your": true, "my": true,
+		"it": true, "to": true, "and": true, "or": true, "if": true, "when": true, "this": true, "is": true, "as": true, "of": true, "at": true,
+		"by": true, "from": true, "with": true, "must": true, "should": true, "can": true, "will": true, "be": true}
+	afterIs    = regexp.MustCompile(`(?i)\bis[ \t]*$`)
+	moreProse  = regexp.MustCompile(`^[ \t]+[a-z]`)
 	codeCall   = regexp.MustCompile(`^(?:await\s+|new\s+)?[A-Za-z_$][A-Za-z_$.]*(?:\(|\[[\w.*+-]*\])`)
 	codeMember = regexp.MustCompile(`^(?:process|os|sys|self|this|config|cfg|conf|settings|env|props|options|opts|args|req|request|res|response|form|user|` +
 		`app|ctx|context|data|body|params|secrets|credentials|import|input|event|state|values|inputs|var|local|module)(?:\.[A-Za-z_$]|\[)`)
@@ -119,7 +123,7 @@ func LooksLikeCode(s string, a, b int) bool {
 	if codeWords[w] || masked.MatchString(v) || strings.HasPrefix(v, "{{") || strings.HasPrefix(v, "${") {
 		return true
 	}
-	if proseWords[w] && regexp.MustCompile(`(?i)\bis[ \t]*$`).MatchString(s[:a]) {
+	if proseWords[w] && (afterIs.MatchString(s[:a]) || moreProse.MatchString(s[b:])) {
 		return true
 	}
 	return codeCall.MatchString(s[a:]) || codeMember.MatchString(v)
