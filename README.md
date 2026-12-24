@@ -11,7 +11,7 @@ It is made for small businesses and non-profits who want to use an AI coding age
 similar) on their own records: invoices, bank exports, customer lists. It is the tool behind the "share
 safely" step of [Get2Know](https://github.com/RKelln/get2know).
 
-**Status:** v0.2.1, early, and **under test only: no real-world use yet.** No business or non-profit
+**Status:** v0.4.0, early, and **under test only: no real-world use yet.** No business or non-profit
 has run it on its own records. It is tested on invented files and in Claude Code 2.1.314 on Linux,
 and its name spotting has been measured once on real writing (see "How well the name spotting
 works" below). See also "What it misses".
