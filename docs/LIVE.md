@@ -15,6 +15,7 @@ If anything goes wrong the answer is `{"error":"...","code":"..."}`: **do not se
 | `{"op":"swap","text":"...","spans":[...]}` | `text` with those places hidden, and `standins`, one for each place. Saves new ones to the mapping first. |
 | `{"op":"restore","text":"...","hold":["KEY"]}` | `text` with real values back, and `left`: stand-ins not put back (made up, held, or inside a link). Optional: `"only":["[PERSON_1]"]` puts back just those, such as the ones one conversation was given. `"plain":true` skips the link and web-page checks: for saving a file letter for letter, or text only your program reads. A link planted in the text can then carry a value out when somebody opens it. |
 | `{"op":"common","words":["grace","bolat"]}` | `common`: for each word, whether it is in the English word list. `first`: whether it is on the first-name list. |
+| `{"op":"forget","only":["[PERSON_1]"],"keep":["[EMAIL_2]"]}` | `count`: how many real values were taken out of the mapping, for good. A value stays if any of its stand-ins is in `keep`. Text that still holds a forgotten stand-in can't be restored, and its number is not used again. |
 | `{"op":"people"}` | `people`: each listed person, with their stand-in and name forms. |
 
 `why` is a pattern's name, `known value` (with its `standin`), or a word group: `unusual`, `name-like`, `calendar`,

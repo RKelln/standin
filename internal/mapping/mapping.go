@@ -84,6 +84,10 @@ type file struct {
 	Version int     `json:"version"`
 	Note    string  `json:"note"`
 	Entries []Entry `json:"standins"`
+	// Forgotten lists the numbers whose rows Forget took out, by category. They
+	// are never given out again, and a row that is missing for any other reason
+	// still counts as damage.
+	Forgotten map[string][]int `json:"forgotten,omitempty"`
 }
 
 // Mapping is the table in memory.
@@ -94,6 +98,7 @@ type Mapping struct {
 	byForm    map[string][2]int // entry, form
 	next      map[string]int
 	added     int
+	forgotten map[string][]int
 }
 
 // New returns an empty table.
@@ -133,12 +138,27 @@ func Parse(b []byte) (*Mapping, error) {
 	}
 	m := New()
 	counts := map[string]int{}
+	rows := len(f.Entries)
+	gone := map[string]bool{}
+	for category, numbers := range f.Forgotten {
+		for _, n := range numbers {
+			st := "[" + category + "_" + strconv.Itoa(n) + "]"
+			if !ValidCategory(category) || n <= 0 || gone[st] {
+				return nil, fail.New("mapping-bad", "The mapping file is damaged (a bad row), so I stopped.")
+			}
+			gone[st] = true
+			m.next[category] = max(m.next[category], n)
+			counts[category]++
+			rows++
+		}
+	}
+	m.forgotten = f.Forgotten
 	for _, e := range f.Entries {
 		sm := StandinPattern.FindStringSubmatch(e.Standin)
 		if sm == nil || sm[0] != e.Standin || sm[1] != e.Category || !ValidCategory(e.Category) || len(e.Spellings) == 0 {
 			return nil, fail.New("mapping-bad", "The mapping file is damaged (a bad row), so I stopped.")
 		}
-		if _, dup := m.byStandin[e.Standin]; dup {
+		if _, dup := m.byStandin[e.Standin]; dup || gone[e.Standin] {
 			return nil, fail.New("mapping-bad", "The mapping file is damaged (a stand-in is listed twice), so I stopped.")
 		}
 		k := e.Category + "\x00" + e.Key
@@ -146,7 +166,7 @@ func Parse(b []byte) (*Mapping, error) {
 			return nil, fail.New("mapping-bad", "The mapping file is damaged (a value is listed twice), so I stopped.")
 		}
 		n, err := strconv.Atoi(sm[2])
-		if err != nil || n <= 0 || n > len(f.Entries) || (e.Kept && e.Category != CategoryName) {
+		if err != nil || n <= 0 || n > rows || (e.Kept && e.Category != CategoryName) {
 			return nil, fail.New("mapping-bad", "The mapping file is damaged (a bad row), so I stopped.")
 		}
 		for _, spelling := range e.Spellings {
@@ -185,6 +205,8 @@ func (m *Mapping) Marshal() []byte {
 		Version: 1,
 		Note:    "SECRET. This file links each stand-in to the real value. Never give it to an AI or put it in a shared folder.",
 		Entries: m.Entries,
+
+		Forgotten: m.forgotten,
 	}
 	if f.Entries == nil {
 		f.Entries = []Entry{}
@@ -375,6 +397,42 @@ func (m *Mapping) Without(categories []string) *Mapping {
 		}
 	}
 	return out
+}
+
+// Forget gives a table without the rows that have a stand-in in these, and how
+// many rows that is. A row stays if any of its stand-ins, forms included, is in
+// keep. The numbers are not used again: an old text with [PERSON_3] in it must
+// never come to mean somebody else.
+func (m *Mapping) Forget(these, keep []string) (*Mapping, int, error) {
+	drop, stay := map[string]bool{}, map[string]bool{}
+	for _, st := range these {
+		drop[st] = true
+	}
+	for _, st := range keep {
+		stay[st] = true
+	}
+	out := &Mapping{forgotten: map[string][]int{}}
+	for c, numbers := range m.forgotten {
+		out.forgotten[c] = slices.Clone(numbers)
+	}
+	count := 0
+	for _, e := range m.Entries {
+		in := func(set map[string]bool) bool {
+			return set[e.Standin] || slices.ContainsFunc(e.Forms, func(f Form) bool { return set[f.Standin] })
+		}
+		if !in(drop) || in(stay) {
+			out.Entries = append(out.Entries, e)
+			continue
+		}
+		n, err := strconv.Atoi(StandinPattern.FindStringSubmatch(e.Standin)[2])
+		if err != nil {
+			return nil, 0, fail.New("mapping-bad", "The mapping file is damaged (a bad row), so I stopped.")
+		}
+		out.forgotten[e.Category] = append(out.forgotten[e.Category], n)
+		count++
+	}
+	parsed, err := Parse(out.Marshal())
+	return parsed, count, err
 }
 
 // Added is how many new stand-ins were made since the table was loaded.

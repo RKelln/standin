@@ -81,6 +81,7 @@ type request struct {
 	// link planted in the text carries a value out when somebody opens it.
 	Plain bool     `json:"plain"`
 	Words []string `json:"words"`
+	Keep  []string `json:"keep"` // forget: stand-ins that are still in use
 }
 
 type response struct {
@@ -94,6 +95,7 @@ type response struct {
 	Left     []string `json:"left,omitempty"`   // restore: stand-ins not put back
 	Common   []bool   `json:"common,omitempty"` // common: an English word, one answer for each word, in order
 	First    []bool   `json:"first,omitempty"`  // common: on the first-name list
+	Count    int      `json:"count,omitempty"`  // forget: how many values were taken out
 }
 
 // Session is one run of the command.
@@ -181,6 +183,8 @@ func (s *Session) answer(line []byte) response {
 			r.First = append(r.First, words.IsFirstName(w))
 		}
 		err = nil
+	case q.Op == "forget":
+		r, err = s.forget(q)
 	case q.Op == "people":
 		r, err = s.people()
 	default:
@@ -374,6 +378,36 @@ func (s *Session) swap(text string, spans []Span) (r response, err error) {
 	out := scan.Swap(text, hits, s.m)
 	r.Text = &out
 	return r, nil
+}
+
+// forget takes real values out of the mapping for good.
+func (s *Session) forget(q request) (r response, err error) {
+	if q.Only == nil {
+		return r, fail.New("request", "Say which stand-ins to forget. I forgot nothing.")
+	}
+	lease, err := store.Lock(s.dir)
+	if err != nil {
+		return r, err
+	}
+	defer func() {
+		if lease.Close() != nil && err == nil {
+			r, err = response{}, fail.New("lock", "I could not unlock the private folder, so I stopped.")
+		}
+	}()
+	if err := s.load(); err != nil {
+		return r, err
+	}
+	m, count, err := s.m.Forget(*q.Only, q.Keep)
+	if err != nil || count == 0 {
+		return r, err
+	}
+	b := m.Marshal()
+	if err := store.WriteAll([]store.Out{{Path: filepath.Join(s.dir, store.MappingFile), Data: b, Perm: 0o600, Root: s.dir}}); err != nil {
+		s.m, s.raw = nil, nil
+		return r, err
+	}
+	s.m, s.raw = m, b
+	return response{Count: count}, nil
 }
 
 func (s *Session) restore(q request) (response, error) {

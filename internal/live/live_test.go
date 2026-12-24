@@ -105,6 +105,35 @@ func TestNamePartsShareTheNumber(t *testing.T) {
 	}
 }
 
+func TestForgetTakesValuesOutAndNeverReusesANumber(t *testing.T) {
+	dir := private(t)
+	s := open(t, dir)
+	text := "Zoë Quellbrook met Ivo Brandt and Zelda Quorn."
+	ask(t, s, request{Op: "swap", Text: text, Spans: []Span{at(text, "Zoë Quellbrook", 0, "PERSON"), at(text, "Ivo Brandt", 0, "PERSON"), at(text, "Zelda Quorn", 0, "PERSON")}})
+	ask(t, s, request{Op: "swap", Text: "Ivo", Spans: []Span{{Start: 0, End: 3, Standin: "[PERSON_2]", Part: "FIRST"}}})
+	all := []string{"[PERSON_1]", "[PERSON_2]", "[PERSON_3]", "[PERSON_9]"}
+	// A row stays while any form of it is in use.
+	if r := ask(t, s, request{Op: "forget", Only: &all, Keep: []string{"[FIRST_2]"}}); r.Error != "" || r.Count != 2 {
+		t.Fatalf("forgot %d, %s", r.Count, r.Error)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, store.MappingFile))
+	if err != nil || strings.Contains(string(b), "Quellbrook") || strings.Contains(string(b), "quorn") || !strings.Contains(string(b), "Ivo Brandt") {
+		t.Fatalf("the file still holds a forgotten value, or lost a kept one: %v", err)
+	}
+	// Also after a restart: the file is sound, the old numbers are gone for good.
+	s = open(t, dir)
+	r := ask(t, s, request{Op: "swap", Text: "Zelda Quorn", Spans: []Span{{Start: 0, End: 11, Category: "PERSON"}}})
+	if r.Error != "" || r.Standins[0] != "[PERSON_4]" {
+		t.Fatalf("got %v %s", r.Standins, r.Error)
+	}
+	if r := ask(t, s, request{Op: "restore", Text: "[PERSON_1] [PERSON_2]"}); *r.Text != "[PERSON_1] Ivo Brandt" {
+		t.Fatalf("got %q", *r.Text)
+	}
+	if r := ask(t, s, request{Op: "forget"}); r.Error == "" {
+		t.Fatal("forget with no list must be refused")
+	}
+}
+
 func TestSwapRefusesBadPlaces(t *testing.T) {
 	dir := private(t)
 	s := open(t, dir)
