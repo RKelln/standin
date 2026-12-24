@@ -402,9 +402,13 @@ func (s *Session) forget(q request) (r response, err error) {
 		return r, err
 	}
 	b := m.Marshal()
-	if err := store.WriteAll([]store.Out{{Path: filepath.Join(s.dir, store.MappingFile), Data: b, Perm: 0o600, Root: s.dir}}); err != nil {
-		s.m, s.raw = nil, nil
-		return r, err
+	// Twice: each save keeps the file from before it as .standin-previous-*, and
+	// after the first one that still holds what we forget.
+	for range 2 {
+		if err := store.WriteAll([]store.Out{{Path: filepath.Join(s.dir, store.MappingFile), Data: b, Perm: 0o600, Root: s.dir}}); err != nil {
+			s.m, s.raw = nil, nil
+			return r, err
+		}
 	}
 	s.m, s.raw = m, b
 	return response{Count: count}, nil

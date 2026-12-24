@@ -116,6 +116,15 @@ func TestForgetTakesValuesOutAndNeverReusesANumber(t *testing.T) {
 	if r := ask(t, s, request{Op: "forget", Only: &all, Keep: []string{"[FIRST_2]"}}); r.Error != "" || r.Count != 2 {
 		t.Fatalf("forgot %d, %s", r.Count, r.Error)
 	}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files { // the copy of the file before it too
+		if b, _ := os.ReadFile(filepath.Join(dir, f.Name())); strings.Contains(string(b), "Quellbrook") {
+			t.Fatalf("%s still holds a forgotten value", f.Name())
+		}
+	}
 	b, err := os.ReadFile(filepath.Join(dir, store.MappingFile))
 	if err != nil || strings.Contains(string(b), "Quellbrook") || strings.Contains(string(b), "quorn") || !strings.Contains(string(b), "Ivo Brandt") {
 		t.Fatalf("the file still holds a forgotten value, or lost a kept one: %v", err)
